@@ -1,0 +1,21 @@
+# Built-in simulated car: generic OBD-II with two stored codes (obdmind --link sim:demo dtc)
+name: demo car
+vin: 1OBDMINDDEMO00001
+modules:
+  can:7E0:                     # engine computer
+    "01 00": "41 00 BE 3E B8 11"
+    "01 01": "41 01 82 07 E5 00"
+    "01 05": "41 05 5A"
+    "01 0C": "41 0C 0B B8"
+    "01 42": "41 42 38 A4"
+    "03":    "43 02 04 20 01 71"
+    "07":    "47 00"
+    "0A":    "4A 00"
+    "04":    "44"
+    "09 02": "49 02 01 31 4F 42 44 4D 49 4E 44 44 45 4D 4F 30 30 30 30 31"
+  can:7E1:                     # transmission computer
+    "01 00": "41 00 80 00 00 00"
+    "03":    "43 00"
+    "07":    "47 01 07 00"
+    "0A":    "4A 00"
+    "04":    "44"

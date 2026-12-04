@@ -1,0 +1,317 @@
+"""OBDMind command line.
+
+    obdmind --link mx:COM12 identify
+    obdmind --link mx:COM12 dtc
+    obdmind --link enet:auto --profile bmw-motorrad-r1250gs service status
+    obdmind --profile bmw-motorrad-r1250gs service plan date=2027-06-01 km=10000
+    obdmind --link enet:auto plan run [<plan-id>]        (shows every byte, asks you to type yes)
+    obdmind mcp                                          (MCP server for AI agents, stdio)
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import os
+import json
+import sys
+from typing import Any, Dict, List, Optional, Sequence
+
+from . import __version__, profiles
+from .api import Session
+from .errors import ObdMindError
+from .plans import Plan, approve, run_plan
+
+
+def _print(obj: Any, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(obj, indent=2, default=str))
+        return
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, (dict, list)):
+                print(f"{k}:")
+                print("  " + json.dumps(v, indent=2, default=str).replace("\n", "\n  "))
+            else:
+                print(f"{k}: {v}")
+    elif isinstance(obj, list):
+        for x in obj:
+            print(x)
+    else:
+        print(obj)
+
+
+def _print_dtcs(report: Dict[str, Any]) -> None:
+    for mod, r in report["modules"].items():
+        if not r.get("ok"):
+            print(f"{mod:20s} {r.get('error')}")
+            continue
+        codes = r.get("dtcs", [])
+        print(f"{mod:20s} {len(codes)} code(s)")
+        for d in codes:
+            flags = ", ".join(d.get("flags") or [])
+            if not flags and d.get("status") is not None:
+                flags = f"status 0x{d['status']:02X}"
+            print(f"    {d['code']:12s} {d['raw']:8s} {d.get('description') or ''}"
+                  + (f"  [{flags}]" if flags else ""))
+    print(f"total: {report['total']}")
+
+
+def _params(items: List[str]) -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    for it in items:
+        k, _, v = it.partition("=")
+        out[k] = int(v) if v.isdigit() else v
+    return out
+
+
+def _session(a: argparse.Namespace) -> Session:
+    if not a.link:
+        raise SystemExit("this command needs --link (e.g. --link mx:COM12, --link enet:auto, --link sim:demo)")
+    return Session.open(a.link, a.profile, a.record, a.verbose)
+
+
+def _confirm_and_run(plan: Plan, a: argparse.Namespace) -> int:
+    print(plan.describe())
+    if not plan.changes():
+        print("This plan changes nothing.")
+    if not plan.verified:
+        print("\nWARNING: this recipe has not been confirmed on a real vehicle of this type yet. The "
+              "vehicle may refuse it (then nothing changes), or it may change the wrong value.")
+    n = len(plan.changes())
+    try:
+        answer = input(f"\nSend {'this change' if n == 1 else f'these {n} changes'} to the vehicle? "
+                       "Type yes: ").strip().lower()
+    except EOFError:   # no keyboard (e.g. started by an AI tool): never counts as a yes
+        answer = ""
+    if answer != "yes":
+        print("Not confirmed; nothing sent.")
+        return 1
+    approve(plan, getpass.getuser())
+    plan.save()
+    with _session(a) as s:
+        results = run_plan(plan, s.link, allow_unverified=True)   # the person saw the warning above
+    for r in results:
+        print(f"  step {r['step']}: {'OK' if r['ok'] else 'FAILED'} {r.get('answer', '')} "
+              f"{r.get('nrc', '')} {r.get('error', '')}")
+    return 0 if results and all(r["ok"] for r in results) else 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="obdmind", description="OBDMind: vehicle diagnostics for people and AI agents.")
+    p.add_argument("--version", action="version", version=f"obdmind {__version__}")
+    p.add_argument("--link", default=os.environ.get("OBDMIND_LINK"), help="default $OBDMIND_LINK; mx:COM12 | elm:COM5@38400 | enet:auto | enet:<ip>[:doip] | sim:demo | sim:<file>")
+    p.add_argument("--profile", help="vehicle profile id (see 'obdmind profiles')")
+    p.add_argument("--record", help="write every exchange to this .jsonl file (replay with --link sim:<file>)")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.add_argument("--verbose", action="store_true", help="show adapter traffic")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("ports", help="list serial ports (the MX is a Bluetooth COM port)")
+    sp = sub.add_parser("profiles", help="list vehicle profiles, or show one")
+    sp.add_argument("id", nargs="?")
+    sp.add_argument("--check", action="store_true", help="validate every profile (schema and consistency)")
+    sp.add_argument("--make", help="only list profiles of this make")
+    sub.add_parser("enet-discover", help="find BMW vehicles on an ENET cable")
+    sub.add_parser("identify", help="read the VIN and suggest a profile")
+    sub.add_parser("modules", help="find modules by scanning the profile's address range")
+    sp = sub.add_parser("ident", help="identification of one module")
+    sp.add_argument("module")
+    sp = sub.add_parser("scan", help="no profile needed: find every module, read identification and "
+                                     "codes, write a capture and a draft profile (read-only)")
+    sp.add_argument("--make", help="force the make (gm, ford, toyota, ...) instead of taking it from the VIN")
+    sp.add_argument("--deep", action="store_true", help="also try the GM, Chrysler and 29-bit ranges")
+    sp.add_argument("--no-write", action="store_true", help="print only; write no files")
+    sp.add_argument("--keep-vin", action="store_true", help="keep the full VIN in the capture (default: serial hidden)")
+    sp = sub.add_parser("dtc", help="read trouble codes from all modules")
+    sp.add_argument("--modules", help="comma list of profile module names")
+    sp.add_argument("--no-generic", action="store_true", help="skip generic OBD-II")
+    sp = sub.add_parser("did", help="read one data identifier (UDS 22)")
+    sp.add_argument("module", help="profile module name or address (bmw:12, can:7E0)")
+    sp.add_argument("did", help="hex, e.g. F190")
+    sp = sub.add_parser("read", help="send any read-only request")
+    sp.add_argument("module")
+    sp.add_argument("request", help="hex, e.g. '19 02 FF'")
+
+    sp = sub.add_parser("service", help="service reminder")
+    ssub = sp.add_subparsers(dest="action", required=True)
+    ssub.add_parser("status", help="read the service data the profile knows")
+    pp = ssub.add_parser("plan", help="make a reset plan (nothing is sent)")
+    pp.add_argument("params", nargs="*", help="name=value, e.g. date=2027-06-01 km=10000")
+
+    sp = sub.add_parser("clear", help="make a plan that clears trouble codes (nothing is sent)")
+    sp.add_argument("--modules")
+    sp.add_argument("--no-generic", action="store_true")
+
+    sp = sub.add_parser("plan", help="show or run a plan")
+    psub = sp.add_subparsers(dest="action", required=True)
+    pp = psub.add_parser("show")
+    pp.add_argument("plan", help="plan id or file")
+    pp = psub.add_parser("run", help="show the plan, ask for confirmation (type yes), send it")
+    pp.add_argument("plan", nargs="?", help="plan id or file (default: the newest plan not run yet)")
+    pp.add_argument("--allow-unverified", action="store_true", help=argparse.SUPPRESS)  # no longer needed
+
+    sp = sub.add_parser("catalog", help="identifier catalogues from private manufacturer data")
+    csub = sp.add_subparsers(dest="action", required=True)
+    cp = csub.add_parser("list")
+    cp.add_argument("name", nargs="?")
+    cp.add_argument("--make", default="bmw")
+    cp = csub.add_parser("compare", help="read every catalogue identifier from a module")
+    cp.add_argument("module")
+    cp.add_argument("names", help="comma list, e.g. MRBMSMP1,mevd172")
+
+    sub.add_parser("mcp", help="run the MCP server (stdio) so AI agents can use obdmind")
+    return p
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    a = build_parser().parse_args(argv)
+    try:
+        return _dispatch(a)
+    except (ObdMindError, FileNotFoundError, PermissionError, KeyError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+def _dispatch(a: argparse.Namespace) -> int:
+    if a.cmd == "ports":
+        from serial.tools import list_ports
+
+        for port in list_ports.comports():
+            print(f"{port.device:8s} {port.description}")
+        return 0
+    if a.cmd == "profiles":
+        if a.check:
+            from .validate import check_all
+
+            problems = check_all()
+            for where, errs in problems.items():
+                print(where)
+                for e in errs:
+                    print(f"    {e}")
+            n = len(profiles.all_profiles()) if not any(k != "(setup)" for k in problems) else None
+            print(f"{n} profiles OK" if n is not None else f"{len(problems)} file(s) with problems")
+            return 0 if n is not None else 1
+        if a.id:
+            _print(profiles.get(a.id).summary(), a.json)
+        else:
+            for p in sorted(profiles.all_profiles().values(), key=lambda p: (p.make, p.id)):
+                if a.make and p.make != a.make:
+                    continue
+                print(f"{p.id:40s} {p.name}{'' if p.verified else '  (unverified)'}")
+        return 0
+    if a.cmd == "enet-discover":
+        from .links.enet import discover
+
+        _print(discover(), a.json)
+        return 0
+    if a.cmd == "mcp":
+        from .mcp_server import main as mcp_main
+
+        return mcp_main(a.link, a.profile)
+    if a.cmd == "service" and a.action == "plan":
+        plan = Session(_NullLink(), profiles.get(_need(a.profile))).plan_service_reset(_params(a.params), "cli")
+        print(plan.describe())
+        print(f"\nSaved as plan {plan.id}. Review it, then: obdmind --link <link> plan run")
+        return 0
+    if a.cmd == "clear":
+        prof = profiles.get(a.profile) if a.profile else None
+        mods = a.modules.split(",") if a.modules else None
+        plan = Session(_NullLink(), prof).plan_clear_dtcs(mods, not a.no_generic, "cli")
+        print(plan.describe())
+        print(f"\nSaved as plan {plan.id}. Review it, then: obdmind --link <link> plan run")
+        return 0
+    if a.cmd == "plan":
+        if a.plan:
+            plan = Plan.load(a.plan)
+        else:
+            from .plans import newest_unrun
+
+            plan = newest_unrun()
+            if not plan:
+                print("No plan waiting to be run (make one with 'obdmind clear' or 'obdmind service plan').")
+                return 1
+        if a.action == "show":
+            print(plan.describe())
+            return 0
+        return _confirm_and_run(plan, a)
+    if a.cmd == "catalog" and a.action == "list":
+        from .catalog import sgbd
+
+        if not a.name:
+            _print(sgbd.available(a.make), a.json)
+            return 0
+        cat = sgbd.load_catalog(a.name, a.make)
+        print(f"{cat['source']}: {cat['ecu']} - {len(cat['dids'])} readable identifiers")
+        for e in cat["dids"]:
+            print(f"  {e['did']:04X}  {e['name']}")
+        return 0
+
+    with _session(a) as s:
+        if a.cmd == "identify":
+            _print(s.identify(), a.json)
+        elif a.cmd == "scan":
+            r = s.scan_vehicle(a.make, a.deep, not a.no_write, a.keep_vin,
+                               progress=None if a.json else (lambda m: print(m, flush=True)))
+            if a.json:
+                _print({"files": r["files"], "capture": r["capture"]}, True)
+            else:
+                print()
+                print("\n".join(r["summary"]))
+                for k, v in r["files"].items():
+                    print(f"{k}: {v}")
+                if r["files"].get("profile"):
+                    print("Next runs pick this profile from the VIN (obdmind dtc). To share it, see CONTRIBUTING / "
+                          "profiles/README.md; the capture file is what to send.")
+        elif a.cmd == "modules":
+            _print(s.discover_modules(), a.json)
+        elif a.cmd == "ident":
+            _print(s.module_ident(a.module), a.json)
+        elif a.cmd == "dtc":
+            if not s.profile:
+                s.identify()
+            report = s.scan_dtcs(a.modules.split(",") if a.modules else None, not a.no_generic)
+            _print(report, True) if a.json else _print_dtcs(report)
+        elif a.cmd == "did":
+            _print(s.read_did(a.module, int(a.did, 16)), a.json)
+        elif a.cmd == "read":
+            _print(s.send_read_request(a.module, a.request), a.json)
+        elif a.cmd == "service":
+            _print(s.service_status(), a.json)
+        elif a.cmd == "catalog":
+            for name in a.names.split(","):
+                r = s.compare_catalog(a.module, name.strip())
+                if a.json:
+                    _print(r, True)
+                    continue
+                print(f"{r['catalog']}: {r['answered_count']}/{r['total']} answered "
+                      f"({r['rejected']} rejected, {r['no_reply']} no reply)")
+                for key, v in r["answered"].items():
+                    vals = "; ".join(f"{f['name']}={f.get('value', f.get('raw'))}" for f in v["fields"])
+                    print(f"    {key:40s} {vals}")
+    return 0
+
+
+def _need(profile: Optional[str]) -> str:
+    if not profile:
+        raise SystemExit("this command needs --profile")
+    return profile
+
+
+class _NullLink:
+    """Stands in for a link when only building a plan file: nothing can be sent."""
+    name = "none"
+    schemes = frozenset()
+
+    def request(self, *a: Any, **k: Any) -> bytes:
+        raise ObdMindError("no link: plans are only built here, not sent")
+
+    def request_all(self, *a: Any, **k: Any) -> Dict[str, bytes]:
+        raise ObdMindError("no link")
+
+    def close(self) -> None:
+        pass
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

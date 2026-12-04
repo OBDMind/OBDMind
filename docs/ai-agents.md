@@ -1,0 +1,59 @@
+# AI agents (MCP)
+
+OBDMind includes an MCP server, so an AI assistant can work with a vehicle: identify it, scan
+every module, read and explain codes, and prepare plans for a person to run.
+
+## Set up
+
+```
+pip install -e ".[mcp]"
+```
+
+**Claude Code:**
+
+```
+claude mcp add obdmind -- obdmind mcp
+```
+
+**Claude Desktop** (`claude_desktop_config.json`):
+
+```json
+{"mcpServers": {"obdmind": {"command": "obdmind", "args": ["mcp"]}}}
+```
+
+Any MCP client that starts a stdio server works the same way. To preset the adapter and
+profile, put the global options before `mcp`: `obdmind --link mx:COM12 --profile bmw-z4-e89 mcp`
+(or set `OBDMIND_LINK`). Otherwise the agent calls `connect` first.
+
+## Tools
+
+| Tool | Reads or plans |
+|---|---|
+| `connect(link, profile?)` | open `mx:COM12`, `enet:auto`, `sim:demo`, ... |
+| `list_profiles`, `use_profile(profile)` | choose a vehicle profile |
+| `identify` | VIN and matching profiles |
+| `scan_vehicle(make?, deep?)` | no profile needed: every module, identification and codes; writes a capture and a draft profile |
+| `discover_modules` | modules in the profile's address range |
+| `module_ident(module)` | identification of one module |
+| `scan_dtcs(modules?, generic?)` | trouble codes from all modules |
+| `read_did(module, did)` | one UDS data identifier |
+| `send_read_request(module, request_hex)` | any read-only request (the safety gate refuses others) |
+| `service_status`, `service_reset_parameters` | service-reminder values and what a reset needs |
+| `plan_service_reset(params)`, `plan_clear_dtcs(modules?, generic?)` | write a plan file; nothing is sent |
+
+There is no tool that runs a plan. The agent tells the person the plan id; the person reviews
+it and runs `obdmind plan run` in their own terminal.
+
+## Example prompts
+
+- "Connect to mx:COM12, scan every module and explain the codes."
+- "Which modules answered but are not in the profile?"
+- "Prepare a plan that clears only the engine codes."
+- "Compare this scan with the one from last month."
+
+## Notes for agents
+
+- Read before you plan: show the person the codes and what they mean first.
+- Codes are reported with status bytes; a code can be stored (past) without being active.
+- Trouble-code texts for some makes come from the user's private data and may be approximate.
+- Never ask the person to pipe `yes` into `obdmind plan run`; they should read the plan.

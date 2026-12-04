@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../schema.json
+# From a scan of a 2018 Corvette through an OBDLink MX (2026-12-04): every module below answered,
+# identified itself with GMLAN 1A reads and (all but one) answered the GMLAN A9 code read. Functions are
+# named only where known; the others are listed by address until someone identifies them.
+id: chevrolet-corvette-c7
+name: Chevrolet Corvette C7 (2014-19)
+make: gm
+verified: true
+links: [mx]
+models: [Chevrolet Corvette 2014-19]
+match:
+  wmi: [1G1]
+  vin: "^1G1Y.{5}[EFGHJK]"       # model Y, model years 2014 (E) to 2019 (K); 2020 on is the C8
+notes: >-
+  GM Global A: GMLAN on 11-bit 500 kbps CAN. Modules take requests on 0x24x (answers on +0x400)
+  and send their codes as raw frames on 0x5xx. Generic OBD-II answers come from 7E8 and 7EB.
+  Clearing codes with GMLAN 04 worked on the body control module (answer 44, code gone on
+  re-read). fw_versions are the
+  "software module 1" part numbers (1A C1) of the scanned 2018 car.
+modules:
+  - name: engine
+    address: "can:7E0"
+    protocol: gmlan
+    description: engine computer (ECM)
+    verified: true
+    fw_versions: ["12688228"]
+  - name: module-7e3
+    address: "can:7E3"
+    protocol: gmlan
+    description: second emissions-related module (answers generic OBD-II as 7EB); function not identified yet
+    verified: true
+    fw_versions: ["84152085"]
+  - name: body-control
+    address: "can:241/641"
+    protocol: gmlan
+    description: body control module (BCM)
+    verified: true
+    fw_versions: ["13519272"]
+  - name: module-242
+    address: "can:242/642"
+    protocol: gmlan
+    description: function not identified yet
+    verified: true
+    fw_versions: ["84160590"]
+  - name: brakes
+    address: "can:243/643"
+    protocol: gmlan
+    description: brake control (EBCM), from earlier notes on this car; not confirmed
+    verified: true
+    fw_versions: ["84245734"]
+  - name: module-24d
+    address: "can:24D/64D"
+    protocol: gmlan
+    description: function not identified yet
+    verified: true
+    fw_versions: ["85556136"]
+  - name: module-252
+    address: "can:252/652"
+    protocol: gmlan
+    description: function not identified yet
+    verified: true
+    fw_versions: ["84546918"]
+  - name: module-253
+    address: "can:253/653"
+    protocol: gmlan
+    description: function not identified yet; refuses the A9 code read (NRC 0x11)
+    verified: true
+    fw_versions: ["84073608"]
+  - name: module-254
+    address: "can:254/654"
+    protocol: gmlan
+    description: function not identified yet
+    verified: true
+    fw_versions: ["84110480"]
+  - name: module-25f
+    address: "can:25F/65F"
+    protocol: gmlan
+    description: function not identified yet
+    verified: true
+    fw_versions: ["13517715"]

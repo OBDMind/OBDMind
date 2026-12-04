@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../schema.json
+# BMW R 1250 GS / GS Adventure (2019-2024). The 16-pin socket carries one broadcast CAN ID
+# (0x130) and answers no diagnostic request on CAN or K-line: diagnostics run over ENET
+# (pins 3/11/12/13 + activation pin 8, HSFZ on TCP 6801).
+#
+# NOTHING BELOW IS CONFIRMED ON A BIKE YET. Addresses and identifiers come from public
+# documentation of BMW Motorrad engine computers of this generation (BMS-MP family) and are
+# expected to change once the first ENET scan is in. Run first:
+#   obdmind --link enet:auto --profile bmw-motorrad-r1250gs modules
+#   obdmind --link enet:auto --profile bmw-motorrad-r1250gs service status
+id: bmw-motorrad-r1250gs
+name: BMW R 1250 GS / GSA (2019-2024)
+make: bmw
+verified: false
+links: [enet, sim]
+match:
+  wmi: [WB1]                 # BMW Motorrad
+scan: {scheme: bmw, from: 0x00, to: 0xFF}
+modules:
+  - {name: engine, address: "bmw:12", protocol: uds, verified: false, description: engine computer (BMS-MP family assumed)}
+service:
+  status:
+    - {name: next service date,     module: engine, did: E12C, type: date_dmy, verified: false}
+    - {name: distance to service,   module: engine, did: E12D, type: u16, unit: km, verified: false}
+    - {name: odometer,              module: engine, did: E119, type: s32, unit: km, verified: false}
+  reset:
+    verified: false
+    notes: >
+      Writes the next service date and distance the way the documentation describes. Not yet
+      tried on a bike: the module may refuse without an extended session or security access,
+      in which case nothing changes.
+    params:
+      date: next service date, YYYY-MM-DD (usually one year from today)
+      km: distance to the next service in km (e.g. 10000)
+    steps:
+      - {module: engine, request: "22 E1 2C", description: read the current service date (before)}
+      - {module: engine, request: "2E E1 2C {date:date_dmy}", description: write next service date}
+      - {module: engine, request: "2E E1 2D {km:u16}", description: write distance to next service}
+      - {module: engine, request: "22 E1 2C", description: read back the service date}
+      - {module: engine, request: "22 E1 2D", description: read back the distance}

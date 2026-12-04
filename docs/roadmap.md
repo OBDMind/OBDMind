@@ -1,0 +1,27 @@
+# Roadmap
+
+Scope for now: read and clear codes, and service-reminder reset. Live data comes later.
+
+## Done
+
+- Links: OBDLink MX / ELM327 (incl. extended addressing without `ATCEA`), BMW ENET (HSFZ, DoIP),
+  simulator, record and replay.
+- Protocols: OBD-II, UDS, KWP2000, GMLAN, ISO-TP.
+- Safety gate, plans, audit log; CLI; MCP server.
+- Profiles with a schema and checker; opendbc import for 14 makes.
+- Scan without a profile, with captures and draft profiles.
+- Codes read and cleared on real cars: BMW Z4 E89, Chevrolet Corvette C7; codes read on an Audi A5.
+
+## Next
+
+1. **Service reset:** confirm the first recipe on a real vehicle (BMW condition-based service on
+   cars, BMW Motorrad over ENET).
+2. **ENET on a vehicle:** first run on a BMW motorcycle.
+3. **Name modules:** identify the modules that profiles list only by address.
+4. **Code descriptions:** an open table of code texts, written from observation.
+5. **More vehicles:** profiles from contributors' scans, especially makes opendbc does not map
+   (GM, BMW, Mercedes, motorcycles).
+6. **MX improvements:** multi-frame transmit for long writes, K-line (ISO 9141 / KWP2000) for
+   older vehicles.
+7. **UI:** a local web interface on the same session API; a mobile app later.
+8. **Release:** publish on PyPI.

@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=../schema.json
+# Generic OBD-II: any compliant vehicle (US 1996+, EU petrol 2001+ / diesel 2004+).
+# Uses functional requests (CAN 0x7DF); only emissions-related modules answer.
+id: generic-obd2
+name: Generic OBD-II (any make)
+make: generic
+verified: true
+links: [mx, sim]
+match: {}
+modules: []
+notes: >
+  Generic OBD-II reads and clears emissions codes from the engine / transmission computers.
+  It has no access to other modules and no service-reminder reset: those are make-specific
+  and need a make profile.

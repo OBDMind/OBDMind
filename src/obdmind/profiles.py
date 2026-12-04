@@ -1,0 +1,205 @@
+"""Vehicle profiles: what OBDMind knows about a make / model, as data (YAML), not code.
+
+A profile lists the modules and how to reach them, which identifiers hold service data, and the
+service-reset recipe. Adding a vehicle means adding a file under profiles/<make>/. See
+profiles/README.md and profiles/_template/vehicle.yaml for the format.
+
+Layers: a profile can say `extends: <other id>`. It inherits everything from that profile and
+overrides what it states itself (modules are merged by name). Generated profiles (imported from
+outside sources, e.g. profiles/toyota/opendbc/) are the base; hand-made or capture-made profiles
+extend them, so re-running an importer never overwrites human work.
+"""
+
+from __future__ import annotations
+
+import copy
+import dataclasses
+import json
+import pathlib
+import re
+from typing import Any, Dict, List, Optional, Tuple
+
+from . import paths
+from .errors import ProfileError
+from .links.base import Address
+
+
+@dataclasses.dataclass
+class Module:
+    name: str
+    address: Address
+    protocol: str = "uds"          # uds | kwp | gmlan | auto
+    description: str = ""
+    verified: bool = False
+    dtc_request: str = ""          # hex override, e.g. "18 02 FF FF" (default: 19 02 2D / 18 02 FF 00)
+    raw: Dict[str, Any] = dataclasses.field(default_factory=dict, repr=False)
+
+
+@dataclasses.dataclass
+class Profile:
+    id: str
+    name: str
+    make: str
+    path: pathlib.Path
+    raw: Dict[str, Any]
+    modules: List[Module]
+
+    @property
+    def links(self) -> List[str]:
+        return list(self.raw.get("links") or [])
+
+    @property
+    def verified(self) -> bool:
+        return bool(self.raw.get("verified", False))
+
+    @property
+    def scan(self) -> Dict[str, Any]:
+        """How to find modules not listed: {'scheme': 'bmw', 'from': 0, 'to': 0xFF, 'skip': [...]}."""
+        return dict(self.raw.get("scan") or {})
+
+    @property
+    def service(self) -> Dict[str, Any]:
+        return dict(self.raw.get("service") or {})
+
+    def module(self, name: str) -> Module:
+        for m in self.modules:
+            if m.name == name:
+                return m
+        raise ProfileError(f"profile {self.id} has no module '{name}'")
+
+    def matches_vin(self, vin: str) -> bool:
+        match = self.raw.get("match") or {}
+        wmis = match.get("wmi") or []
+        if not any(vin.upper().startswith(w.upper()) for w in wmis):
+            return False
+        return not match.get("vin") or re.match(match["vin"], vin.upper()) is not None
+
+    def summary(self) -> Dict[str, Any]:
+        return {"id": self.id, "name": self.name, "make": self.make, "links": self.links,
+                "verified": self.verified, "extends": self.raw.get("extends"),
+                "source": (self.raw.get("source") or {}).get("name", "obdmind"),
+                "modules": [m.name for m in self.modules],
+                "service_status": [s.get("name") for s in self.service.get("status", [])],
+                "service_reset": bool(self.service.get("reset"))}
+
+
+def _parse_int(v: Any) -> int:
+    return v if isinstance(v, int) else int(str(v), 16)
+
+
+def _read(path: pathlib.Path) -> Dict[str, Any]:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix in (".yaml", ".yml"):
+        import yaml
+
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        raw = yaml.load(text, Loader=loader) or {}
+    else:
+        raw = json.loads(text)
+    if not isinstance(raw, dict) or "id" not in raw:
+        raise ProfileError(f"{path}: not a profile (no 'id')")
+    return raw
+
+
+def merge(base: Dict[str, Any], over: Dict[str, Any]) -> Dict[str, Any]:
+    """Overlay `over` on `base`: dicts merge recursively, modules merge by name, other values
+    (and other lists) are replaced."""
+    out = copy.deepcopy(base)
+    for k, v in over.items():
+        if k == "modules" and isinstance(v, list):
+            mods = {m["name"]: m for m in out.get("modules") or []}
+            for m in v:
+                mods[m["name"]] = merge(mods.get(m["name"], {}), m)
+            out["modules"] = list(mods.values())
+        elif isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = merge(out[k], v)
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
+def _build(raw: Dict[str, Any], path: pathlib.Path) -> Profile:
+    raw = copy.deepcopy(raw)
+    try:
+        mods = [Module(m["name"], Address.parse(str(m["address"])), m.get("protocol", "uds"),
+                       m.get("description", ""), bool(m.get("verified", False)),
+                       str(m.get("dtc_request", "")), m)
+                for m in raw.get("modules") or []]
+        for s in (raw.get("service") or {}).get("status", []):
+            s["did"] = _parse_int(s["did"])
+        return Profile(raw["id"], raw.get("name", raw["id"]), raw.get("make", path.parent.name),
+                       path, raw, mods)
+    except (KeyError, ValueError, TypeError) as exc:
+        raise ProfileError(f"{path}: {exc}") from exc
+
+
+def load(path: pathlib.Path) -> Profile:
+    """One profile file on its own (an `extends` is resolved against the known profiles)."""
+    raw = _read(path)
+    if raw.get("extends"):
+        raws = {i: r for i, (r, _) in _raw_profiles().items()}
+        raws[raw["id"]] = raw
+        raw = _resolve(raw["id"], raws, [])
+    return _build(raw, path)
+
+
+def _resolve(pid: str, raws: Dict[str, Dict[str, Any]], chain: List[str]) -> Dict[str, Any]:
+    if pid in chain:
+        raise ProfileError(f"profile 'extends' loop: {' -> '.join(chain + [pid])}")
+    if pid not in raws:
+        raise ProfileError(f"profile '{chain[-1] if chain else pid}' extends unknown profile '{pid}'")
+    raw = raws[pid]
+    parent = raw.get("extends")
+    if not parent:
+        return raw
+    resolved = merge(_resolve(parent, raws, chain + [pid]), raw)
+    resolved.pop("extends", None)
+    resolved["extends"] = parent
+    return resolved
+
+
+def _files() -> List[pathlib.Path]:
+    out = []
+    for d in paths.profile_dirs():
+        out += [p for p in sorted(d.rglob("*.y*ml"))
+                if not any(part.startswith("_") for part in p.relative_to(d).parts[:-1])]
+    return out
+
+
+_CACHE: Dict[str, Any] = {}
+
+
+def _raw_profiles() -> Dict[str, Tuple[Dict[str, Any], pathlib.Path]]:
+    """id -> (raw, path) for every profile file; the first directory wins (user copies override)."""
+    files = _files()
+    key = tuple((str(p), p.stat().st_mtime_ns) for p in files)
+    if _CACHE.get("key") != key:
+        found: Dict[str, Tuple[Dict[str, Any], pathlib.Path]] = {}
+        for p in files:
+            raw = _read(p)
+            found.setdefault(raw["id"], (raw, p))
+        _CACHE.update(key=key, raws=found, built=None)
+    return _CACHE["raws"]
+
+
+def all_profiles() -> Dict[str, Profile]:
+    raws = _raw_profiles()
+    if _CACHE.get("built") is None:
+        plain = {i: r for i, (r, _) in raws.items()}
+        _CACHE["built"] = {i: _build(_resolve(i, plain, []), p) for i, (_, p) in raws.items()}
+    return _CACHE["built"]
+
+
+def get(profile_id: str) -> Profile:
+    profs = all_profiles()
+    if profile_id not in profs:
+        raise ProfileError(f"no profile '{profile_id}' (have: {', '.join(sorted(profs))})")
+    return profs[profile_id]
+
+
+def for_vin(vin: str) -> List[Profile]:
+    return [p for p in all_profiles().values() if p.matches_vin(vin)]
+
+
+def generic() -> Optional[Profile]:
+    return all_profiles().get("generic-obd2")
