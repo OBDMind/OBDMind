@@ -7,7 +7,8 @@ import datetime
 import json
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import codec, paths
+from . import codec
+from . import codes as codesmod
 from .errors import LinkError, NegativeResponse, NoResponse, ObdMindError, ProfileError
 from .links.base import Address, Link
 from .plans import Plan, Step
@@ -30,8 +31,9 @@ def _show(b: bytes) -> str:
 # ---------------------------------------------------------------------------------------------
 # Identify
 # ---------------------------------------------------------------------------------------------
-def identify(link: Link, profile: Optional[Profile] = None) -> Dict[str, Any]:
-    """VIN from generic OBD (mode 09) or, failing that, UDS F190 on the profile's modules."""
+def identify(link: Link, profile: Optional[Profile] = None, online: Optional[bool] = None) -> Dict[str, Any]:
+    """VIN from generic OBD (mode 09) or, failing that, UDS F190 on the profile's modules; then
+    decoded (obdmind.vin: offline, plus NHTSA vPIC unless online is False / OBDMIND_OFFLINE)."""
     out: Dict[str, Any] = {"link": link.name}
     vin = None
     if "obd" in link.schemes:
@@ -50,8 +52,13 @@ def identify(link: Link, profile: Optional[Profile] = None) -> Dict[str, Any]:
     out["vin"] = vin
     if vin:
         from . import profiles
+        from . import vin as vinmod
 
-        out["matching_profiles"] = [p.id for p in profiles.for_vin(vin)]
+        vehicle = vinmod.decode(vin, online)
+        vehicle.pop("vin", None)
+        out["vehicle"] = vehicle
+        out["description"] = vinmod.describe(vehicle)
+        out["matching_profiles"] = [p.id for p in profiles.for_vin(vin, vehicle)]
     return out
 
 
@@ -99,20 +106,6 @@ def module_ident(link: Link, module: Module) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------------------------
 # Trouble codes
 # ---------------------------------------------------------------------------------------------
-def dtc_table(make: str) -> Dict[str, str]:
-    """Merge every <data>/<make>/dtc/*.json table: {"codes": {raw_or_sae: text}} or a flat dict."""
-    table: Dict[str, str] = {}
-    for p in paths.find_data(make, "dtc", "*.json"):
-        try:
-            doc = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        for key, val in doc.items():
-            if isinstance(val, dict) and all(isinstance(v, str) for v in val.values()):
-                table.update({k.upper(): v for k, v in val.items() if len(k) >= 4})
-    return table
-
-
 def _gmlan_possible(addr: Address) -> bool:
     return addr.scheme == "can" and not addr.bits29 and addr.ext < 0
 
@@ -147,7 +140,7 @@ def read_module_dtcs(link: Link, addr: Address, protocol: str = "auto") -> Tuple
     raise last
 
 
-def _module_dtcs(link: Link, m: Module, table: Dict[str, str]) -> Dict[str, Any]:
+def _module_dtcs(link: Link, m: Module, make: str) -> Dict[str, Any]:
     try:
         used = m.protocol
         if m.dtc_request:
@@ -156,9 +149,9 @@ def _module_dtcs(link: Link, m: Module, table: Dict[str, str]) -> Dict[str, Any]
             codes = (dtcmod.parse_kwp_18(ans) if ans[0] == 0x58 else dtcmod.parse_uds_19_02(ans)) or []
         else:
             codes, used = read_module_dtcs(link, m.address, m.protocol)
-        dtcmod.describe(codes, table)
         for d in codes:
             d.module = m.name
+        codesmod.annotate(codes, make)
         out: Dict[str, Any] = {"ok": True, "address": m.address.key(), "dtcs": [d.to_dict() for d in codes]}
         if not m.dtc_request and m.protocol not in (used, ""):
             out["protocol_found"] = used
@@ -182,7 +175,7 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
     import time
 
     report: Dict[str, Any] = {"time": datetime.datetime.now().isoformat(timespec="seconds"), "modules": {}}
-    table = dtc_table(profile.make) if profile else {}
+    make = profile.make if profile else ""
     do_generic = generic and "obd" in link.schemes
     if do_generic:
         report["modules"]["generic OBD-II"] = None          # keeps it first in the report
@@ -191,10 +184,11 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
         if m.address.scheme not in link.schemes:
             report["modules"][m.name] = {"ok": False, "error": f"not reachable over {link.name}"}
         else:
-            report["modules"][m.name] = _module_dtcs(link, m, table)
+            report["modules"][m.name] = _module_dtcs(link, m, make)
     if do_generic:
         try:
             codes = Obd2(link).read_dtcs()
+            codesmod.annotate(codes, make)
             report["modules"]["generic OBD-II"] = {"ok": True, "dtcs": [d.to_dict() for d in codes]}
         except ObdMindError as exc:
             report["modules"]["generic OBD-II"] = {"ok": False, "error": str(exc)}
@@ -205,7 +199,7 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
         if wait > 0:
             time.sleep(wait)
     for m in silent:
-        r = _module_dtcs(link, m, table)
+        r = _module_dtcs(link, m, make)
         if r.get("ok"):
             r["retried"] = True
         report["modules"][m.name] = r

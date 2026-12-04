@@ -10,7 +10,9 @@ make: bmw
 verified: false              # profile as a whole: service reset not done yet
 links: [mx, sim]
 match:
-  wmi: [WBA, WBS]            # all BMW cars: confirm with the module scan
+  wmi: [WBA, WBS]
+  years: [2009, 2016]
+  model: "^Z4$"              # online VIN decoding (NHTSA vPIC); offline, any 2009-2016 BMW matches
 scan: {scheme: bmw, from: 0x00, to: 0xFF}
 notes: >-
   Nothing answered at bmw:2B (where an E89 electric parking brake module was expected) in any scan

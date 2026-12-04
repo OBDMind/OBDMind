@@ -67,12 +67,24 @@ class Profile:
                 return m
         raise ProfileError(f"profile {self.id} has no module '{name}'")
 
-    def matches_vin(self, vin: str) -> bool:
+    def matches_vin(self, vin: str, vehicle: Optional[Dict[str, Any]] = None) -> bool:
+        """vehicle: a decode from obdmind.vin (year, model). Unknown year or model never excludes."""
+        from .vin import model_year
+
         match = self.raw.get("match") or {}
         wmis = match.get("wmi") or []
         if not any(vin.upper().startswith(w.upper()) for w in wmis):
             return False
-        return not match.get("vin") or re.match(match["vin"], vin.upper()) is not None
+        if match.get("vin") and re.match(match["vin"], vin.upper()) is None:
+            return False
+        year = (vehicle or {}).get("year") or model_year(vin.upper())
+        years = match.get("years")
+        if years and year and not years[0] <= int(year) <= years[1]:
+            return False
+        model = (vehicle or {}).get("model")
+        if match.get("model") and model and re.search(match["model"], str(model), re.I) is None:
+            return False
+        return True
 
     def summary(self) -> Dict[str, Any]:
         return {"id": self.id, "name": self.name, "make": self.make, "links": self.links,
@@ -162,7 +174,8 @@ def _files() -> List[pathlib.Path]:
     out = []
     for d in paths.profile_dirs():
         out += [p for p in sorted(d.rglob("*.y*ml"))
-                if not any(part.startswith("_") for part in p.relative_to(d).parts[:-1])]
+                if not any(part.startswith("_") for part in p.relative_to(d).parts[:-1])
+                and p.name != "codes.yaml"]                      # code tables, not profiles
     return out
 
 
@@ -197,8 +210,8 @@ def get(profile_id: str) -> Profile:
     return profs[profile_id]
 
 
-def for_vin(vin: str) -> List[Profile]:
-    return [p for p in all_profiles().values() if p.matches_vin(vin)]
+def for_vin(vin: str, vehicle: Optional[Dict[str, Any]] = None) -> List[Profile]:
+    return [p for p in all_profiles().values() if p.matches_vin(vin, vehicle)]
 
 
 def generic() -> Optional[Profile]:

@@ -31,7 +31,9 @@ profile, put the global options before `mcp`: `obdmind --link mx:COM12 --profile
 |---|---|
 | `connect(link, profile?)` | open `mx:COM12`, `enet:auto`, `sim:demo`, ... |
 | `list_profiles`, `use_profile(profile)` | choose a vehicle profile |
-| `identify` | VIN and matching profiles |
+| `identify` | VIN, decoded vehicle (year, model, engine) and matching profiles |
+| `decode_vin(vin)` | decode a VIN without a vehicle |
+| `explain_codes(codes, make?, module?)` | meaning, form and failure type of codes, without a vehicle |
 | `scan_vehicle(make?, deep?)` | no profile needed: every module, identification and codes; writes a capture and a draft profile |
 | `discover_modules` | modules in the profile's address range |
 | `module_ident(module)` | identification of one module |
@@ -55,5 +57,7 @@ it and runs `obdmind plan run` in their own terminal.
 
 - Read before you plan: show the person the codes and what they mean first.
 - Codes are reported with status bytes; a code can be stored (past) without being active.
-- Trouble-code texts for some makes come from the user's private data and may be approximate.
+- Every code carries `description_source`: the generic or make table, the user's private data or
+  their own notes. Codes with no description are manufacturer codes OBDMind does not know yet;
+  say so rather than guess, and suggest `obdmind codes ... --add` once the meaning is found.
 - Never ask the person to pipe `yes` into `obdmind plan run`; they should read the plan.

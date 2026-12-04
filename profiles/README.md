@@ -11,6 +11,9 @@ profiles/
   bmw/motorrad-r1250gs.yaml  BMW motorcycles, ENET
   <make>/opendbc/*.yaml      GENERATED from comma.ai opendbc (14 makes)
   <make>/<model>.yaml        add more makes the same way: ford/, gm/, toyota/, honda/, ...
+  generic/codes.yaml         descriptions of standard trouble codes
+  <make>/codes.yaml          a make's own trouble codes (see docs/codes.md)
+  codes.schema.json          the code-table format
   _template/vehicle.yaml     start here
   THIRD_PARTY.md             licenses of generated data
   schema.json                the profile format (JSON Schema)

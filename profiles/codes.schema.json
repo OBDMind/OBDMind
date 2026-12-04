@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/OBDMind/OBDMind/profiles/codes.schema.json",
+  "title": "OBDMind trouble-code table",
+  "description": "Descriptions of trouble codes: profiles/generic/codes.yaml for SAE-defined codes, profiles/<make>/codes.yaml for one make. Write descriptions in your own words, from what you know or observed; never copy them from manufacturer or commercial databases.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["make", "codes"],
+  "patternProperties": { "^x-": {} },
+  "properties": {
+    "make": { "description": "generic, or the make folder name (bmw, gm, ...).", "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "notes": { "type": "string" },
+    "codes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "text"],
+        "patternProperties": { "^x-": {} },
+        "properties": {
+          "code": {
+            "description": "SAE form (P0420, B3109, optionally with failure type: P0202-67) or the manufacturer's number as the module reports it (BMW: 3429).",
+            "type": "string", "pattern": "^([PCBU][0-3][0-9A-F]{3}(-[0-9A-F]{2})?|[0-9A-F]{4,6})$"
+          },
+          "text": { "description": "What the code means, in a short sentence.", "type": "string", "minLength": 3 },
+          "module": { "description": "Only for this profile module (manufacturer numbers repeat across modules).", "type": "string" },
+          "models": { "description": "Models or profile ids this was seen on.", "type": "array", "items": { "type": "string" } },
+          "source": { "description": "Where the meaning comes from: standard, observed, or a short note.", "type": "string" },
+          "note": { "description": "How it was confirmed, typical causes, anything useful.", "type": "string" },
+          "verified": { "description": "true once the meaning was confirmed on a real vehicle (or is the SAE standard meaning).", "type": "boolean" }
+        }
+      }
+    }
+  }
+}

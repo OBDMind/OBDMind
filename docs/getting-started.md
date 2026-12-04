@@ -49,7 +49,7 @@ obdmind --link mx:COM12 scan
 
 The scan needs no profile. It reads the VIN, takes the make from it, probes the address ranges
 that make uses, and for every module that answers reads its identification and trouble codes.
-It writes:
+It also decodes the VIN (see below). It writes:
 
 - a capture: `~/.obdmind/captures/<make>-scan-<vin>-<time>.json` (the VIN's serial part is
   hidden unless `--keep-vin`);
@@ -58,6 +58,17 @@ It writes:
 
 Scanning only reads. It takes from a few seconds to a few minutes, depending on the make and
 the adapter.
+
+## VIN decoding
+
+`identify` and `scan` decode the VIN: the model year and make offline, and the model, trim,
+engine and body through NHTSA vPIC, the US government's free VIN decoder. vPIC knows vehicles
+sold in the US best. Only the VIN is sent, and results are cached in `~/.obdmind/vin-cache.json`.
+Use `--offline` (or `OBDMIND_OFFLINE=1`) to never contact it.
+
+```
+obdmind vin 1G1YB2D70J5100000          # no vehicle needed
+```
 
 ## Read and clear codes
 

@@ -49,12 +49,22 @@ def _print_dtcs(report: Dict[str, Any]) -> None:
         codes = r.get("dtcs", [])
         print(f"{mod:20s} {len(codes)} code(s)")
         for d in codes:
-            flags = ", ".join(d.get("flags") or [])
-            if not flags and d.get("status") is not None:
-                flags = f"status 0x{d['status']:02X}"
-            print(f"    {d['code']:12s} {d['raw']:8s} {d.get('description') or ''}"
-                  + (f"  [{flags}]" if flags else ""))
+            _print_code(d)
     print(f"total: {report['total']}")
+
+
+def _print_code(d: Dict[str, Any], indent: str = "    ") -> None:
+    """One code: what it means, its state, what its form says."""
+    status = f"status 0x{d['status']:02X}" if d.get("status") is not None else ""
+    print(f"{indent}{d['code']:12s} {d.get('description') or '(no description known)'}")
+    sub = indent + " " * 13
+    if d.get("state") or status:
+        print(f"{sub}{d.get('state') or ''}{'  (' + status + ')' if status else ''}".rstrip())
+    if d.get("failure_type"):
+        print(f"{sub}failure type: {d['failure_type']}")
+    extra = [x for x in (d.get("category"), d.get("description_source") and "text: " + d["description_source"]) if x]
+    if extra:
+        print(f"{sub}{'; '.join(extra)}")
 
 
 def _params(items: List[str]) -> Dict[str, Any]:
@@ -103,6 +113,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--link", default=os.environ.get("OBDMIND_LINK"), help="default $OBDMIND_LINK; mx:COM12 | elm:COM5@38400 | enet:auto | enet:<ip>[:doip] | sim:demo | sim:<file>")
     p.add_argument("--profile", help="vehicle profile id (see 'obdmind profiles')")
     p.add_argument("--record", help="write every exchange to this .jsonl file (replay with --link sim:<file>)")
+    p.add_argument("--offline", action="store_true",
+                   help="never contact the online VIN decoder (NHTSA vPIC); also OBDMIND_OFFLINE=1")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.add_argument("--verbose", action="store_true", help="show adapter traffic")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -113,7 +125,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--check", action="store_true", help="validate every profile (schema and consistency)")
     sp.add_argument("--make", help="only list profiles of this make")
     sub.add_parser("enet-discover", help="find BMW vehicles on an ENET cable")
-    sub.add_parser("identify", help="read the VIN and suggest a profile")
+    sub.add_parser("identify", help="read the VIN, decode it and suggest a profile")
+    sp = sub.add_parser("vin", help="decode a VIN (no vehicle needed): year, model, engine, matching profiles")
+    sp.add_argument("vin")
     sub.add_parser("modules", help="find modules by scanning the profile's address range")
     sp = sub.add_parser("ident", help="identification of one module")
     sp.add_argument("module")
@@ -123,6 +137,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--deep", action="store_true", help="also try the GM, Chrysler and 29-bit ranges")
     sp.add_argument("--no-write", action="store_true", help="print only; write no files")
     sp.add_argument("--keep-vin", action="store_true", help="keep the full VIN in the capture (default: serial hidden)")
+    sp = sub.add_parser("codes", help="explain trouble codes (no vehicle needed), or note what one means")
+    sp.add_argument("code", nargs="+", help="e.g. P0420, P0202-67, B3109; with --add: the code")
+    sp.add_argument("--make", default="", help="bmw, gm, ... (for manufacturer codes)")
+    sp.add_argument("--module", default="", help="profile module name (manufacturer codes differ per module)")
+    sp.add_argument("--add", metavar="TEXT", help="save TEXT as this code's meaning in your own table "
+                    "(~/.obdmind/profiles/<make>/codes.yaml)")
+    sp.add_argument("--note", default="", help="with --add: how you found out")
     sp = sub.add_parser("dtc", help="read trouble codes from all modules")
     sp.add_argument("--modules", help="comma list of profile module names")
     sp.add_argument("--no-generic", action="store_true", help="skip generic OBD-II")
@@ -166,6 +187,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     a = build_parser().parse_args(argv)
+    if a.offline:
+        os.environ["OBDMIND_OFFLINE"] = "1"
     try:
         return _dispatch(a)
     except (ObdMindError, FileNotFoundError, PermissionError, KeyError, ValueError) as exc:
@@ -174,6 +197,36 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 
 def _dispatch(a: argparse.Namespace) -> int:
+    if a.cmd == "codes":
+        from . import codes as codesmod
+        from .protocols.dtc import Dtc
+
+        if a.add:
+            if not a.make:
+                print("--add needs --make (bmw, gm, ...)")
+                return 2
+            f = codesmod.add_user_code(a.make, a.code[0], a.add, a.module, a.note)
+            print(f"saved in {f}; share it by adding it to profiles/{a.make.lower()}/codes.yaml in a pull request")
+            return 0
+        out = []
+        for c in a.code:
+            d = Dtc(c.upper(), c.upper().replace("-", ""), "", module=a.module)
+            codesmod.annotate([d], a.make.lower())
+            out.append(d.to_dict())
+        if a.json:
+            _print(out, True)
+        else:
+            for d in out:
+                _print_code(d, "")
+        return 0
+    if a.cmd == "vin":
+        from . import vin as vinmod
+
+        d = vinmod.decode(a.vin)
+        d["description"] = vinmod.describe(d)
+        d["matching_profiles"] = [p.id for p in profiles.for_vin(d["vin"], d)]
+        _print(d, a.json)
+        return 0
     if a.cmd == "ports":
         from serial.tools import list_ports
 
@@ -261,8 +314,8 @@ def _dispatch(a: argparse.Namespace) -> int:
                 for k, v in r["files"].items():
                     print(f"{k}: {v}")
                 if r["files"].get("profile"):
-                    print("Next runs pick this profile from the VIN (obdmind dtc). To share it, see CONTRIBUTING / "
-                          "profiles/README.md; the capture file is what to send.")
+                    print("Next runs pick this profile from the VIN (obdmind dtc). To share it, see "
+                          "profiles/README.md in the OBDMind repository; the capture file is what to send.")
         elif a.cmd == "modules":
             _print(s.discover_modules(), a.json)
         elif a.cmd == "ident":

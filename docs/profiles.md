@@ -33,7 +33,7 @@ service:
 | Field | |
 |---|---|
 | `id`, `name`, `make` | identity; `make` is the folder name |
-| `match` | `wmi` (first 3 VIN characters) and optional `vin` regex, to pick the profile from the VIN |
+| `match` | `wmi` (first 3 VIN characters), optional `vin` regex, `years: [first, last]` (model year, decoded offline) and `model` regex (model name from the online decoder). Unknown year or model never excludes a profile |
 | `extends` | inherit another profile; modules merge by name |
 | `scan` | address range for `obdmind modules` |
 | `modules[]` | `name`, `address`, `protocol` (`uds`, `kwp`, `gmlan`, `auto`), optional `dtc_request`, `clear_request`, `clear_verified`, `fw_versions`, `description`, `verified` |

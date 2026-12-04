@@ -1,0 +1,311 @@
+# yaml-language-server: $schema=../codes.schema.json
+# Generic (SAE-defined) trouble codes: the same meaning on every vehicle. Written for OBDMind in
+# our own words; released under CC0 like the profiles. Bank 1 is the side of the engine with
+# cylinder 1; sensor 1 is before the catalytic converter, sensor 2 after it.
+# Only codes in generic ranges belong here (P0, P2, P34-P39, U0, B0, C0); manufacturer codes go
+# in profiles/<make>/codes.yaml. Found a mistake? Fix it in a pull request.
+make: generic
+notes: Common codes first; add more as they are seen on real vehicles.
+codes:
+  # Camshaft timing and oxygen sensor heaters
+  - {code: P0010, text: "Intake (A) camshaft timing actuator circuit, bank 1"}
+  - {code: P0011, text: "Intake (A) camshaft timing over-advanced or not performing, bank 1"}
+  - {code: P0012, text: "Intake (A) camshaft timing over-retarded, bank 1"}
+  - {code: P0013, text: "Exhaust (B) camshaft timing actuator circuit, bank 1"}
+  - {code: P0014, text: "Exhaust (B) camshaft timing over-advanced or not performing, bank 1"}
+  - {code: P0015, text: "Exhaust (B) camshaft timing over-retarded, bank 1"}
+  - {code: P0016, text: "Crankshaft and camshaft positions disagree, bank 1 sensor A (timing chain or belt, sensors)"}
+  - {code: P0017, text: "Crankshaft and camshaft positions disagree, bank 1 sensor B"}
+  - {code: P0018, text: "Crankshaft and camshaft positions disagree, bank 2 sensor A"}
+  - {code: P0019, text: "Crankshaft and camshaft positions disagree, bank 2 sensor B"}
+  - {code: P0020, text: "Intake (A) camshaft timing actuator circuit, bank 2"}
+  - {code: P0021, text: "Intake (A) camshaft timing over-advanced or not performing, bank 2"}
+  - {code: P0022, text: "Intake (A) camshaft timing over-retarded, bank 2"}
+  - {code: P0023, text: "Exhaust (B) camshaft timing actuator circuit, bank 2"}
+  - {code: P0024, text: "Exhaust (B) camshaft timing over-advanced or not performing, bank 2"}
+  - {code: P0025, text: "Exhaust (B) camshaft timing over-retarded, bank 2"}
+  - {code: P0030, text: "Oxygen sensor heater control circuit, bank 1 sensor 1"}
+  - {code: P0031, text: "Oxygen sensor heater circuit low, bank 1 sensor 1"}
+  - {code: P0032, text: "Oxygen sensor heater circuit high, bank 1 sensor 1"}
+  - {code: P0036, text: "Oxygen sensor heater control circuit, bank 1 sensor 2"}
+  - {code: P0037, text: "Oxygen sensor heater circuit low, bank 1 sensor 2"}
+  - {code: P0038, text: "Oxygen sensor heater circuit high, bank 1 sensor 2"}
+  - {code: P0050, text: "Oxygen sensor heater control circuit, bank 2 sensor 1"}
+  - {code: P0051, text: "Oxygen sensor heater circuit low, bank 2 sensor 1"}
+  - {code: P0052, text: "Oxygen sensor heater circuit high, bank 2 sensor 1"}
+  - {code: P0056, text: "Oxygen sensor heater control circuit, bank 2 sensor 2"}
+  - {code: P0057, text: "Oxygen sensor heater circuit low, bank 2 sensor 2"}
+  - {code: P0058, text: "Oxygen sensor heater circuit high, bank 2 sensor 2"}
+  - {code: P0068, text: "Manifold pressure or air flow does not agree with throttle position"}
+  # Fuel pressure
+  - {code: P0087, text: "Fuel rail or system pressure too low"}
+  - {code: P0088, text: "Fuel rail or system pressure too high"}
+  - {code: P0089, text: "Fuel pressure regulator 1 not performing as expected"}
+  - {code: P0090, text: "Fuel pressure regulator 1 control circuit"}
+  # Air flow, pressure and temperature sensors
+  - {code: P0100, text: "Mass air flow (MAF) sensor circuit"}
+  - {code: P0101, text: "Mass air flow (MAF) sensor reading out of expected range"}
+  - {code: P0102, text: "Mass air flow (MAF) sensor signal low"}
+  - {code: P0103, text: "Mass air flow (MAF) sensor signal high"}
+  - {code: P0104, text: "Mass air flow (MAF) sensor signal intermittent"}
+  - {code: P0105, text: "Manifold absolute pressure (MAP) / barometric sensor circuit"}
+  - {code: P0106, text: "Manifold absolute pressure (MAP) sensor reading out of expected range"}
+  - {code: P0107, text: "Manifold absolute pressure (MAP) sensor signal low"}
+  - {code: P0108, text: "Manifold absolute pressure (MAP) sensor signal high"}
+  - {code: P0110, text: "Intake air temperature sensor circuit"}
+  - {code: P0111, text: "Intake air temperature sensor reading out of expected range"}
+  - {code: P0112, text: "Intake air temperature sensor signal low"}
+  - {code: P0113, text: "Intake air temperature sensor signal high"}
+  - {code: P0115, text: "Engine coolant temperature sensor circuit"}
+  - {code: P0116, text: "Engine coolant temperature sensor reading out of expected range"}
+  - {code: P0117, text: "Engine coolant temperature sensor signal low"}
+  - {code: P0118, text: "Engine coolant temperature sensor signal high"}
+  - {code: P0119, text: "Engine coolant temperature sensor signal intermittent"}
+  - {code: P0120, text: "Throttle / pedal position sensor A circuit"}
+  - {code: P0121, text: "Throttle / pedal position sensor A reading out of expected range"}
+  - {code: P0122, text: "Throttle / pedal position sensor A signal low"}
+  - {code: P0123, text: "Throttle / pedal position sensor A signal high"}
+  - {code: P0125, text: "Coolant takes too long to warm up for closed-loop fuel control"}
+  - {code: P0128, text: "Coolant stays below the thermostat's regulating temperature (thermostat stuck open is common)"}
+  # Oxygen sensors
+  - {code: P0130, text: "Oxygen sensor circuit, bank 1 sensor 1"}
+  - {code: P0131, text: "Oxygen sensor signal low voltage, bank 1 sensor 1"}
+  - {code: P0132, text: "Oxygen sensor signal high voltage, bank 1 sensor 1"}
+  - {code: P0133, text: "Oxygen sensor responds slowly, bank 1 sensor 1"}
+  - {code: P0134, text: "Oxygen sensor shows no activity, bank 1 sensor 1"}
+  - {code: P0135, text: "Oxygen sensor heater circuit, bank 1 sensor 1"}
+  - {code: P0136, text: "Oxygen sensor circuit, bank 1 sensor 2"}
+  - {code: P0137, text: "Oxygen sensor signal low voltage, bank 1 sensor 2"}
+  - {code: P0138, text: "Oxygen sensor signal high voltage, bank 1 sensor 2"}
+  - {code: P0139, text: "Oxygen sensor responds slowly, bank 1 sensor 2"}
+  - {code: P0140, text: "Oxygen sensor shows no activity, bank 1 sensor 2"}
+  - {code: P0141, text: "Oxygen sensor heater circuit, bank 1 sensor 2"}
+  - {code: P0150, text: "Oxygen sensor circuit, bank 2 sensor 1"}
+  - {code: P0151, text: "Oxygen sensor signal low voltage, bank 2 sensor 1"}
+  - {code: P0152, text: "Oxygen sensor signal high voltage, bank 2 sensor 1"}
+  - {code: P0153, text: "Oxygen sensor responds slowly, bank 2 sensor 1"}
+  - {code: P0154, text: "Oxygen sensor shows no activity, bank 2 sensor 1"}
+  - {code: P0155, text: "Oxygen sensor heater circuit, bank 2 sensor 1"}
+  - {code: P0156, text: "Oxygen sensor circuit, bank 2 sensor 2"}
+  - {code: P0157, text: "Oxygen sensor signal low voltage, bank 2 sensor 2"}
+  - {code: P0158, text: "Oxygen sensor signal high voltage, bank 2 sensor 2"}
+  - {code: P0159, text: "Oxygen sensor responds slowly, bank 2 sensor 2"}
+  - {code: P0160, text: "Oxygen sensor shows no activity, bank 2 sensor 2"}
+  - {code: P0161, text: "Oxygen sensor heater circuit, bank 2 sensor 2"}
+  # Fuel trim
+  - {code: P0171, text: "Mixture too lean, bank 1 (air leaks, weak fuel delivery, dirty MAF are common causes)"}
+  - {code: P0172, text: "Mixture too rich, bank 1"}
+  - {code: P0174, text: "Mixture too lean, bank 2"}
+  - {code: P0175, text: "Mixture too rich, bank 2"}
+  - {code: P0191, text: "Fuel rail pressure sensor A reading out of expected range"}
+  - {code: P0192, text: "Fuel rail pressure sensor A signal low"}
+  - {code: P0193, text: "Fuel rail pressure sensor A signal high"}
+  # Injectors
+  - {code: P0200, text: "Fuel injector circuit"}
+  - {code: P0201, text: "Fuel injector circuit, cylinder 1"}
+  - {code: P0202, text: "Fuel injector circuit, cylinder 2"}
+  - {code: P0203, text: "Fuel injector circuit, cylinder 3"}
+  - {code: P0204, text: "Fuel injector circuit, cylinder 4"}
+  - {code: P0205, text: "Fuel injector circuit, cylinder 5"}
+  - {code: P0206, text: "Fuel injector circuit, cylinder 6"}
+  - {code: P0207, text: "Fuel injector circuit, cylinder 7"}
+  - {code: P0208, text: "Fuel injector circuit, cylinder 8"}
+  - {code: P0217, text: "Engine overheating"}
+  - {code: P0219, text: "Engine speed exceeded the allowed maximum"}
+  - {code: P0220, text: "Throttle / pedal position sensor B circuit"}
+  - {code: P0221, text: "Throttle / pedal position sensor B reading out of expected range"}
+  - {code: P0222, text: "Throttle / pedal position sensor B signal low"}
+  - {code: P0223, text: "Throttle / pedal position sensor B signal high"}
+  - {code: P0230, text: "Fuel pump primary circuit"}
+  - {code: P0234, text: "Turbocharger / supercharger overboost"}
+  - {code: P0299, text: "Turbocharger / supercharger underboost (boost lower than commanded)"}
+  # Misfire
+  - {code: P0300, text: "Random or multiple cylinder misfire"}
+  - {code: P0301, text: "Misfire, cylinder 1"}
+  - {code: P0302, text: "Misfire, cylinder 2"}
+  - {code: P0303, text: "Misfire, cylinder 3"}
+  - {code: P0304, text: "Misfire, cylinder 4"}
+  - {code: P0305, text: "Misfire, cylinder 5"}
+  - {code: P0306, text: "Misfire, cylinder 6"}
+  - {code: P0307, text: "Misfire, cylinder 7"}
+  - {code: P0308, text: "Misfire, cylinder 8"}
+  - {code: P0309, text: "Misfire, cylinder 9"}
+  - {code: P0310, text: "Misfire, cylinder 10"}
+  - {code: P0311, text: "Misfire, cylinder 11"}
+  - {code: P0312, text: "Misfire, cylinder 12"}
+  - {code: P0313, text: "Misfire detected with low fuel level"}
+  - {code: P0316, text: "Misfire detected on start-up (first 1000 revolutions)"}
+  # Knock, crank and cam sensors
+  - {code: P0325, text: "Knock sensor 1 circuit (bank 1 or single sensor)"}
+  - {code: P0326, text: "Knock sensor 1 reading out of expected range"}
+  - {code: P0327, text: "Knock sensor 1 signal low"}
+  - {code: P0328, text: "Knock sensor 1 signal high"}
+  - {code: P0330, text: "Knock sensor 2 circuit (bank 2)"}
+  - {code: P0332, text: "Knock sensor 2 signal low"}
+  - {code: P0333, text: "Knock sensor 2 signal high"}
+  - {code: P0335, text: "Crankshaft position sensor A circuit"}
+  - {code: P0336, text: "Crankshaft position sensor A reading out of expected range"}
+  - {code: P0337, text: "Crankshaft position sensor A signal low"}
+  - {code: P0338, text: "Crankshaft position sensor A signal high"}
+  - {code: P0339, text: "Crankshaft position sensor A signal intermittent"}
+  - {code: P0340, text: "Camshaft position sensor A circuit (bank 1 or single sensor)"}
+  - {code: P0341, text: "Camshaft position sensor A reading out of expected range"}
+  - {code: P0342, text: "Camshaft position sensor A signal low"}
+  - {code: P0343, text: "Camshaft position sensor A signal high"}
+  - {code: P0345, text: "Camshaft position sensor A circuit, bank 2"}
+  - {code: P0365, text: "Camshaft position sensor B circuit, bank 1"}
+  - {code: P0366, text: "Camshaft position sensor B reading out of expected range, bank 1"}
+  - {code: P0390, text: "Camshaft position sensor B circuit, bank 2"}
+  # Ignition coils
+  - {code: P0351, text: "Ignition coil A circuit (usually cylinder 1)"}
+  - {code: P0352, text: "Ignition coil B circuit (usually cylinder 2)"}
+  - {code: P0353, text: "Ignition coil C circuit (usually cylinder 3)"}
+  - {code: P0354, text: "Ignition coil D circuit (usually cylinder 4)"}
+  - {code: P0355, text: "Ignition coil E circuit (usually cylinder 5)"}
+  - {code: P0356, text: "Ignition coil F circuit (usually cylinder 6)"}
+  - {code: P0357, text: "Ignition coil G circuit (usually cylinder 7)"}
+  - {code: P0358, text: "Ignition coil H circuit (usually cylinder 8)"}
+  - {code: P0380, text: "Glow plug / heater circuit A"}
+  # Exhaust gas recirculation, secondary air, catalyst
+  - {code: P0400, text: "Exhaust gas recirculation (EGR) flow"}
+  - {code: P0401, text: "Exhaust gas recirculation (EGR) flow too low"}
+  - {code: P0402, text: "Exhaust gas recirculation (EGR) flow too high"}
+  - {code: P0403, text: "Exhaust gas recirculation (EGR) control circuit"}
+  - {code: P0404, text: "Exhaust gas recirculation (EGR) not performing as expected"}
+  - {code: P0405, text: "EGR position sensor A signal low"}
+  - {code: P0406, text: "EGR position sensor A signal high"}
+  - {code: P0410, text: "Secondary air injection system"}
+  - {code: P0411, text: "Secondary air injection: wrong flow detected"}
+  - {code: P0412, text: "Secondary air injection switching valve A circuit"}
+  - {code: P0420, text: "Catalytic converter efficiency below threshold, bank 1"}
+  - {code: P0421, text: "Warm-up catalytic converter efficiency below threshold, bank 1"}
+  - {code: P0430, text: "Catalytic converter efficiency below threshold, bank 2"}
+  - {code: P0431, text: "Warm-up catalytic converter efficiency below threshold, bank 2"}
+  # Evaporative emissions (fuel vapour) system
+  - {code: P0440, text: "Evaporative emission (EVAP) system"}
+  - {code: P0441, text: "EVAP system: wrong purge flow"}
+  - {code: P0442, text: "EVAP system: small leak"}
+  - {code: P0443, text: "EVAP purge control valve circuit"}
+  - {code: P0446, text: "EVAP vent control circuit"}
+  - {code: P0449, text: "EVAP vent valve / solenoid circuit"}
+  - {code: P0451, text: "EVAP pressure sensor reading out of expected range"}
+  - {code: P0452, text: "EVAP pressure sensor signal low"}
+  - {code: P0453, text: "EVAP pressure sensor signal high"}
+  - {code: P0455, text: "EVAP system: large leak (check the fuel cap first)"}
+  - {code: P0456, text: "EVAP system: very small leak"}
+  - {code: P0457, text: "EVAP system leak: fuel cap loose or missing"}
+  - {code: P0460, text: "Fuel level sensor A circuit"}
+  - {code: P0461, text: "Fuel level sensor A reading out of expected range"}
+  - {code: P0462, text: "Fuel level sensor A signal low"}
+  - {code: P0463, text: "Fuel level sensor A signal high"}
+  - {code: P0480, text: "Cooling fan 1 control circuit"}
+  - {code: P0481, text: "Cooling fan 2 control circuit"}
+  - {code: P0491, text: "Secondary air injection flow too low, bank 1"}
+  - {code: P0492, text: "Secondary air injection flow too low, bank 2"}
+  # Speed, idle, auxiliary inputs
+  - {code: P0500, text: "Vehicle speed sensor A"}
+  - {code: P0501, text: "Vehicle speed sensor A reading out of expected range"}
+  - {code: P0502, text: "Vehicle speed sensor A signal low"}
+  - {code: P0503, text: "Vehicle speed sensor A signal intermittent, erratic or high"}
+  - {code: P0505, text: "Idle air control system"}
+  - {code: P0506, text: "Idle speed lower than expected"}
+  - {code: P0507, text: "Idle speed higher than expected"}
+  - {code: P0520, text: "Engine oil pressure sensor / switch circuit"}
+  - {code: P0521, text: "Engine oil pressure sensor / switch reading out of expected range"}
+  - {code: P0522, text: "Engine oil pressure sensor / switch signal low"}
+  - {code: P0523, text: "Engine oil pressure sensor / switch signal high"}
+  - {code: P0524, text: "Engine oil pressure too low"}
+  - {code: P0530, text: "A/C refrigerant pressure sensor A circuit"}
+  - {code: P0532, text: "A/C refrigerant pressure sensor A signal low"}
+  - {code: P0533, text: "A/C refrigerant pressure sensor A signal high"}
+  - {code: P0562, text: "System (battery) voltage low"}
+  - {code: P0563, text: "System (battery) voltage high"}
+  - {code: P0571, text: "Brake switch A circuit"}
+  # Control module and outputs
+  - {code: P0600, text: "Serial communication link (between control modules)"}
+  - {code: P0601, text: "Control module internal memory checksum error"}
+  - {code: P0602, text: "Control module programming error"}
+  - {code: P0603, text: "Control module keep-alive memory error (often after battery disconnect)"}
+  - {code: P0604, text: "Control module internal RAM error"}
+  - {code: P0605, text: "Control module internal ROM error"}
+  - {code: P0606, text: "Control module processor fault"}
+  - {code: P0607, text: "Control module not performing as expected"}
+  - {code: P0620, text: "Generator (alternator) control circuit"}
+  - {code: P0621, text: "Generator warning lamp (L terminal) control circuit"}
+  - {code: P0622, text: "Generator field (F terminal) control circuit"}
+  - {code: P0627, text: "Fuel pump A control circuit open"}
+  - {code: P0641, text: "Sensor reference voltage A circuit open"}
+  - {code: P0650, text: "Malfunction indicator lamp (check engine light) control circuit"}
+  - {code: P0651, text: "Sensor reference voltage B circuit open"}
+  # Transmission
+  - {code: P0700, text: "Transmission control system fault: the transmission module has its own code stored"}
+  - {code: P0705, text: "Transmission range (gear selector) sensor A circuit"}
+  - {code: P0706, text: "Transmission range sensor A reading out of expected range"}
+  - {code: P0710, text: "Transmission fluid temperature sensor A circuit"}
+  - {code: P0711, text: "Transmission fluid temperature sensor A reading out of expected range"}
+  - {code: P0715, text: "Transmission input / turbine speed sensor A circuit"}
+  - {code: P0716, text: "Transmission input / turbine speed sensor A reading out of expected range"}
+  - {code: P0717, text: "Transmission input / turbine speed sensor A: no signal"}
+  - {code: P0720, text: "Transmission output speed sensor circuit"}
+  - {code: P0730, text: "Incorrect gear ratio"}
+  - {code: P0731, text: "Incorrect gear ratio in 1st gear"}
+  - {code: P0732, text: "Incorrect gear ratio in 2nd gear"}
+  - {code: P0733, text: "Incorrect gear ratio in 3rd gear"}
+  - {code: P0734, text: "Incorrect gear ratio in 4th gear"}
+  - {code: P0735, text: "Incorrect gear ratio in 5th gear"}
+  - {code: P0736, text: "Incorrect gear ratio in reverse"}
+  - {code: P0740, text: "Torque converter clutch solenoid circuit"}
+  - {code: P0741, text: "Torque converter clutch not performing as expected or stuck off"}
+  - {code: P0750, text: "Shift solenoid A"}
+  - {code: P0755, text: "Shift solenoid B"}
+  - {code: P0760, text: "Shift solenoid C"}
+  - {code: P0765, text: "Shift solenoid D"}
+  - {code: P0770, text: "Shift solenoid E"}
+  - {code: P0868, text: "Transmission fluid pressure low"}
+  # Diesel particulate filter
+  - {code: P2002, text: "Diesel particulate filter efficiency below threshold, bank 1"}
+  - {code: P242F, text: "Diesel particulate filter restricted by ash"}
+  - {code: P2463, text: "Diesel particulate filter restricted by soot, bank 1"}
+  # Fuel trim after the catalyst, throttle, air leaks
+  - {code: P2096, text: "Fuel trim after the catalyst too lean, bank 1"}
+  - {code: P2097, text: "Fuel trim after the catalyst too rich, bank 1"}
+  - {code: P2098, text: "Fuel trim after the catalyst too lean, bank 2"}
+  - {code: P2099, text: "Fuel trim after the catalyst too rich, bank 2"}
+  - {code: P2100, text: "Throttle actuator motor circuit open"}
+  - {code: P2101, text: "Throttle actuator motor circuit reading out of expected range"}
+  - {code: P2106, text: "Throttle control system in limited-power (limp) mode"}
+  - {code: P2111, text: "Throttle actuator stuck open"}
+  - {code: P2112, text: "Throttle actuator stuck closed"}
+  - {code: P2119, text: "Throttle body not performing as expected"}
+  - {code: P2135, text: "Throttle / pedal position sensors A and B disagree"}
+  - {code: P2138, text: "Pedal position sensors D and E disagree"}
+  - {code: P2177, text: "Mixture too lean away from idle, bank 1"}
+  - {code: P2178, text: "Mixture too rich away from idle, bank 1"}
+  - {code: P2187, text: "Mixture too lean at idle, bank 1"}
+  - {code: P2188, text: "Mixture too rich at idle, bank 1"}
+  - {code: P2195, text: "Oxygen sensor signal stuck lean, bank 1 sensor 1"}
+  - {code: P2196, text: "Oxygen sensor signal stuck rich, bank 1 sensor 1"}
+  - {code: P2270, text: "Oxygen sensor signal stuck lean, bank 1 sensor 2"}
+  - {code: P2271, text: "Oxygen sensor signal stuck rich, bank 1 sensor 2"}
+  - {code: P2279, text: "Intake air leak"}
+  - {code: P2610, text: "Control module internal engine-off timer not performing as expected"}
+  - {code: P2A00, text: "Oxygen sensor circuit reading out of expected range, bank 1 sensor 1"}
+  # Network: communication between modules
+  - {code: U0001, text: "High-speed CAN communication bus"}
+  - {code: U0073, text: "Control module communication bus A off"}
+  - {code: U0100, text: "Lost communication with the engine control module"}
+  - {code: U0101, text: "Lost communication with the transmission control module"}
+  - {code: U0121, text: "Lost communication with the ABS control module"}
+  - {code: U0129, text: "Lost communication with the brake system control module"}
+  - {code: U0131, text: "Lost communication with the power steering control module"}
+  - {code: U0140, text: "Lost communication with the body control module"}
+  - {code: U0146, text: "Lost communication with gateway A"}
+  - {code: U0151, text: "Lost communication with the airbag (restraints) control module"}
+  - {code: U0155, text: "Lost communication with the instrument cluster"}
+  - {code: U0164, text: "Lost communication with the climate control (HVAC) module"}
+  - {code: U0184, text: "Lost communication with the radio"}
+  - {code: U0300, text: "Control module software incompatible"}
+  - {code: U0401, text: "Invalid data received from the engine control module"}
+  - {code: U0402, text: "Invalid data received from the transmission control module"}
+  - {code: U0415, text: "Invalid data received from the ABS control module"}
+  - {code: U0422, text: "Invalid data received from the body control module"}

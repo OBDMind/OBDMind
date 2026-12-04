@@ -26,7 +26,8 @@ python -m venv .venv
 .venv/Scripts/obdmind profiles --check        # must pass; CI runs both
 ```
 
-Tests need no hardware: fake adapters (`tests/test_elm.py`, `tests/test_enet.py`) and simulated
+Tests need no hardware and no network (`tests/conftest.py` sets `OBDMIND_OFFLINE=1`; pass a
+fake `fetch` to `vin.decode` to test the online decoder): fake adapters (`tests/test_elm.py`, `tests/test_enet.py`) and simulated
 vehicles (`src/obdmind/scenarios/*.yaml`). Python 3.10+.
 
 ## How the code fits together
@@ -40,6 +41,9 @@ vehicles (`src/obdmind/scenarios/*.yaml`). Python 3.10+.
 - Read-only service bytes are listed in `safety.READ_SERVICES`. Adding one widens what an AI
   agent can send without a plan: only add services that cannot change the vehicle.
 - Protocols (`protocols/`) do no I/O; they build requests and parse answers.
+- Trouble-code meaning: `codes.py` (structure, state, tables). Code tables are
+  `profiles/generic/codes.yaml` and `profiles/<make>/codes.yaml` (`profiles/codes.schema.json`),
+  written in our own words: never import texts from manufacturer or commercial code databases.
 - Profiles: `profiles/schema.json` is the format. Unknown fields fail validation unless they
   start with `x-`. Generated profiles (`profiles/<make>/opendbc/`) are rewritten by
   `tools/import_opendbc.py`: never edit them by hand.

@@ -10,6 +10,9 @@ Scope for now: read and clear codes, and service-reminder reset. Live data comes
 - Safety gate, plans, audit log; CLI; MCP server.
 - Profiles with a schema and checker; opendbc import for 14 makes.
 - Scan without a profile, with captures and draft profiles.
+- Trouble codes explained: structure, state and failure type for every code; about 250 standard
+  code descriptions; per-make tables; your own notes (`obdmind codes --add`).
+- VIN decoding (offline and NHTSA vPIC) and profile matching by model year and model.
 - Codes read and cleared on real cars: BMW Z4 E89, Chevrolet Corvette C7; codes read on an Audi A5.
 
 ## Next
@@ -18,7 +21,7 @@ Scope for now: read and clear codes, and service-reminder reset. Live data comes
    cars, BMW Motorrad over ENET).
 2. **ENET on a vehicle:** first run on a BMW motorcycle.
 3. **Name modules:** identify the modules that profiles list only by address.
-4. **Code descriptions:** an open table of code texts, written from observation.
+4. **More code descriptions:** grow the generic table; make tables from real vehicles.
 5. **More vehicles:** profiles from contributors' scans, especially makes opendbc does not map
    (GM, BMW, Mercedes, motorcycles).
 6. **MX improvements:** multi-frame transmit for long writes, K-line (ISO 9141 / KWP2000) for

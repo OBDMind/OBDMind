@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=../codes.schema.json
+# BMW trouble codes (CC0). BMW control units report their own 4-digit hex numbers, and the same
+# number means different things in different units: always give the module.
+# Write from what you observed or know; never copy BMW's or commercial tools' texts.
+make: bmw
+codes:
+  - code: "3429"
+    module: dme
+    text: "Oil pressure sensor reading not plausible: pressure reported while the engine was not running"
+    models: [bmw-z4-e89]
+    source: observed
+    note: >-
+      Stored (status 0x20, not active) on a 2015 Z4 sDrive28i (N20); cleared with 14 FF FF.
+      Meaning from public owner reports, not yet confirmed. Usual suspects: the sensor itself, its
+      connector or wiring.
+    verified: false
