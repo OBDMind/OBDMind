@@ -26,6 +26,7 @@
 | `src/obdmind/plans.py` | `Plan`, `Step`: make, save, load, approve, run |
 | `src/obdmind/profiles.py` | profile loading, `extends`, lookup by VIN |
 | `src/obdmind/validate.py` | `obdmind profiles --check` |
+| `src/obdmind/codes.py`, `vin.py` | trouble-code meaning and tables; VIN decoding |
 | `src/obdmind/discovery.py` | `obdmind scan`: ranges per make, probing, identification, capture, draft profile |
 | `src/obdmind/features.py` | identify, modules, code read and clear plans, service status and reset plans |
 | `src/obdmind/catalog/` | identifier catalogues from private manufacturer documentation |

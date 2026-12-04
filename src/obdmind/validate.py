@@ -57,6 +57,42 @@ def make_validator() -> Any:
     return jsonschema.Draft202012Validator(schema)
 
 
+def check_codes_file(path: pathlib.Path) -> List[str]:
+    """A trouble-code table (codes.yaml): schema, duplicates, make matches the folder."""
+    import yaml
+
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except Exception as exc:  # noqa: BLE001
+        return [f"cannot read: {exc}"]
+    errs: List[str] = []
+    sp = schema_path()
+    try:
+        import jsonschema
+
+        if sp and (sp.parent / "codes.schema.json").is_file():
+            schema = json.loads((sp.parent / "codes.schema.json").read_text(encoding="utf-8"))
+            errs += _schema_errors(doc, jsonschema.Draft202012Validator(schema))
+    except ImportError:
+        pass
+    if isinstance(doc, dict):
+        if doc.get("make") and doc["make"] != path.parent.name:
+            errs.append(f"make '{doc['make']}' but the file is in folder '{path.parent.name}'")
+        keys = [(str(e.get("code", "")).upper(), e.get("module") or "") for e in doc.get("codes") or []
+                if isinstance(e, dict)]
+        dups = sorted({f"{c}{' (' + m + ')' if m else ''}" for c, m in keys if keys.count((c, m)) > 1})
+        if dups:
+            errs.append(f"duplicate codes: {', '.join(dups)}")
+        if doc.get("make") == "generic":
+            from .codes import _range_kind, parse
+
+            for c, _ in keys:
+                p = parse(c)
+                if not p or _range_kind(p["letter"], p["d1"], p["d2"]) != "generic":
+                    errs.append(f"{c} is not in an SAE-defined (generic) range")
+    return errs
+
+
 def _semantic(pid: str, raw: Dict[str, Any]) -> List[str]:
     """Checks on a resolved profile (after extends)."""
     out: List[str] = []
@@ -105,6 +141,11 @@ def check_all(dirs: Optional[List[pathlib.Path]] = None) -> Dict[str, List[str]]
         seen_here: Dict[str, pathlib.Path] = {}
         for p in sorted(d.rglob("*.y*ml")):
             rel_parts = p.relative_to(d).parts[:-1]
+            if p.name == "codes.yaml":
+                errs = check_codes_file(p)
+                if errs:
+                    problems[str(p)] = errs
+                continue
             errs = check_file(p, validator) if validator else []
             if any(part.startswith("_") for part in rel_parts):  # templates: schema only
                 if errs:

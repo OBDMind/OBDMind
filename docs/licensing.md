@@ -27,7 +27,12 @@ Reverse engineering for interoperability and vehicle repair is protected in the 
 1201(f) and the Copyright Office exemption for vehicle diagnosis and repair) and in the EU
 (Software Directive).
 
-## Captures contain your VIN
+## Your VIN
+
+The online VIN decoder sends the VIN to NHTSA vPIC (nothing else). `--offline` or
+`OBDMIND_OFFLINE=1` turns it off.
+
+### Captures contain your VIN
 
 `obdmind scan` hides the VIN's serial part in captures unless `--keep-vin`. Recordings
 (`--record`) keep everything: remove the VIN before sharing one.

@@ -45,6 +45,14 @@
         "vin": {
           "description": "Regular expression the whole VIN must also match, e.g. '^1G1Y.{5}[EFGHJK]' (model Y, years 2014-19).",
           "type": "string", "format": "regex"
+        },
+        "years": {
+          "description": "First and last model year, from the VIN (offline). A VIN whose year is not known does not exclude the profile.",
+          "type": "array", "items": { "type": "integer", "minimum": 1980, "maximum": 2100 }, "minItems": 2, "maxItems": 2
+        },
+        "model": {
+          "description": "Regular expression for the model name from the online VIN decoder (NHTSA vPIC), case ignored, e.g. '^Z4$'. Ignored when the model is not known (offline, or not decoded).",
+          "type": "string", "format": "regex"
         }
       }
     },

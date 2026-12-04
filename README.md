@@ -16,6 +16,9 @@ reviews it and types `yes`.
 
 - **Codes in every module:** generic OBD-II plus manufacturer diagnostics: UDS (ISO 14229),
   KWP2000 (ISO 14230), GM GMLAN, BMW extended addressing.
+- **Codes explained:** each code comes with its meaning (about 250 standard codes, plus make
+  tables that grow from real vehicles), its state in words (active, stored, pending) and its
+  failure type. You can record what a code turned out to mean.
 - **Works on an unknown car:** `obdmind scan` takes the make from the VIN, finds the modules,
   reads their identification and codes, and writes a draft profile.
 - **Vehicle profiles are data:** YAML files list a vehicle's modules, addresses and service
@@ -63,6 +66,7 @@ Then ask, for example: *"connect to mx:COM12, scan every module and explain the 
 |---|---|
 | [Getting started](docs/getting-started.md) | install, connect an adapter, first scan, record and replay |
 | [Commands](docs/commands.md) | every `obdmind` command and option |
+| [Trouble codes](docs/codes.md) | what a code means, its state, description tables, recording what you found |
 | [Safety and plans](docs/safety.md) | the safety gate, plans, the audit log |
 | [AI agents (MCP)](docs/ai-agents.md) | setting up the MCP server, its tools, what an agent can and cannot do |
 | [Adapters and protocols](docs/adapters.md) | MX, ELM327, ENET, simulator; addressing and scan ranges |

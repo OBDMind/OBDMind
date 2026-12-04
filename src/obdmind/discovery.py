@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 import pathlib
 import time
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from . import __version__, paths, profiles
 from .errors import LinkError, NegativeResponse, NoResponse, ObdMindError
+from . import codes as codesmod
 from .features import read_module_dtcs
 from .links.base import Address, Link
 from .protocols import dtc as dtcmod
@@ -287,7 +289,9 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
                 generic[key] = {"error": str(exc)}
         if read_codes:
             try:
-                generic["dtcs"] = [d.to_dict() for d in obd.read_dtcs()]
+                found = obd.read_dtcs()
+                codesmod.annotate(found, make_from_vin(vin) if vin else (make or ""))
+                generic["dtcs"] = [d.to_dict() for d in found]
             except ObdMindError as exc:
                 generic["dtcs_error"] = str(exc)
         for pid, name in OBD_INFO:   # mode 09 identification (calibration ids etc.)
@@ -300,12 +304,23 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
     make = make or make_from_vin(vin)
     cap["vehicle"] = {"vin": vin, "wmi": vin[:3] if vin else None, "make": make,
                       "model_year_code": vin[9] if vin and len(vin) == 17 else None}
+    decoded: Dict[str, Any] = {}
+    if vin:
+        from . import vin as vinmod
+
+        decoded = vinmod.decode(vin)
+        for k, val in decoded.items():
+            if k not in ("vin", "wmi", "make", "source") and val not in (None, ""):
+                cap["vehicle"][k] = val
+        cap["vehicle"]["decoded_by"] = decoded.get("source")
+        cap["vehicle"]["description"] = vinmod.describe(decoded)
+        say(f"vehicle: {cap['vehicle']['description']}")
     cap["generic"] = generic
 
     # where to look
     anym = _any_model(make)
     known: Dict[str, Tuple[Address, str]] = {}
-    for_vin = profiles.for_vin(vin) if vin else []
+    for_vin = profiles.for_vin(vin, decoded) if vin else []
     curated = [p for p in for_vin if "-scan-" not in p.id]
     seen_before = set()   # modules that answered on this car before (curated or earlier scan)
     for prof in ([anym] if anym else []) + [p for p in for_vin if "-scan-" in p.id] + curated:  # curated names win
@@ -378,6 +393,9 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
         if read_codes:
             try:
                 codes, used = read_module_dtcs(link, a, "auto" if proto == "auto" else proto)
+                for d in codes:
+                    d.module = name
+                codesmod.annotate(codes, make)
                 entry["dtcs"] = [d.to_dict() for d in codes]
                 entry["protocol"] = used
                 if used == "uds":
@@ -415,9 +433,11 @@ def draft_profile(cap: Dict[str, Any]) -> Dict[str, Any]:
     make = v.get("make") or "unknown"
     tag = (vin[:8] + vin[9:11]).lower() if len(vin) == 17 else datetime.date.today().strftime("%Y%m%d")
     pid = f"{make}-scan-{tag}"
+    desc = v.get("description") if v.get("model") else ""
     prof: Dict[str, Any] = {
         "id": pid,
-        "name": f"{make.upper() if len(make) <= 3 else make.title()} vehicle {vin[:11] or ''} (scanned {cap['time'][:10]})".replace("  ", " "),
+        "name": (f"{desc} (scanned {cap['time'][:10]})" if desc else
+                 f"{make.upper() if len(make) <= 3 else make.title()} vehicle {vin[:11] or ''} (scanned {cap['time'][:10]})".replace("  ", " ")),
         "make": make,
         "verified": False,
         "links": [{"sim": "sim", "hsfz": "enet", "doip": "enet"}.get(cap.get("link", ""), "mx")],
@@ -426,6 +446,11 @@ def draft_profile(cap: Dict[str, Any]) -> Dict[str, Any]:
     }
     if len(vin) >= 3:
         prof["match"] = {"wmi": [vin[:3]]}
+    if len(vin) == 17:
+        # same model, body and engine (positions 4-8) and model year (10), any serial
+        prof["match"]["vin"] = "^" + vin[:8] + "." + vin[9]
+    if v.get("model"):
+        prof["match"]["model"] = "^" + re.escape(str(v["model"])) + "$"
     mods = []
     for m in cap.get("modules", []):
         if m.get("same_as"):
@@ -476,6 +501,8 @@ def write_files(cap: Dict[str, Any], keep_vin: bool = False, profile: bool = Tru
 def summary_lines(cap: Dict[str, Any]) -> List[str]:
     v = cap["vehicle"]
     lines = [f"Vehicle: {v.get('vin') or 'VIN not read'}  make: {v.get('make')}  ({cap['duration_s']} s)"]
+    if v.get("description"):
+        lines.append(f"  {v['description']}")
     g = cap.get("generic", {})
     for ecu, st in (g.get("mil") or {}).items():
         if isinstance(st, dict) and "mil_on" in st:

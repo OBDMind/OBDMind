@@ -54,6 +54,30 @@ class Tools:
         """Read the VIN and find matching profiles (selects the profile if exactly one matches)."""
         return self._s().identify()
 
+    def explain_codes(self, codes: List[str], make: str = "", module: str = "") -> List[Dict[str, Any]]:
+        """Explain trouble codes without a vehicle: description (from OBDMind's tables, which may
+        not know manufacturer codes), what the code's form says (system, generic or manufacturer,
+        failure type). Give make (bmw, gm, ...) and module for manufacturer codes."""
+        from . import codes as codesmod
+        from .protocols.dtc import Dtc
+
+        out = []
+        for c in codes:
+            d = Dtc(c.upper(), c.upper().replace("-", ""), "", module=module)
+            codesmod.annotate([d], make.lower())
+            out.append(d.to_dict())
+        return out
+
+    def decode_vin(self, vin: str) -> Dict[str, Any]:
+        """Decode a VIN without a vehicle: model year, make, and (online, NHTSA vPIC) model, trim,
+        engine, body; plus the profiles that match it."""
+        from . import vin as vinmod
+
+        d = vinmod.decode(vin)
+        d["description"] = vinmod.describe(d)
+        d["matching_profiles"] = [p.id for p in profiles.for_vin(d["vin"], d)]
+        return d
+
     def scan_vehicle(self, make: Optional[str] = None, deep: bool = False) -> Dict[str, Any]:
         """For a vehicle no profile describes (or to check one): find every module by address, read
         its identification and trouble codes, write a capture and a draft profile to ~/.obdmind
@@ -127,7 +151,7 @@ def build_server(tools: Tools) -> Any:
         from mcp.server.fastmcp import FastMCP as Server
 
     server = Server("OBDMind", instructions=INSTRUCTIONS)
-    for name in ("connect", "list_profiles", "use_profile", "identify", "scan_vehicle", "discover_modules", "module_ident",
+    for name in ("connect", "list_profiles", "use_profile", "identify", "decode_vin", "explain_codes", "scan_vehicle", "discover_modules", "module_ident",
                  "scan_dtcs", "read_did", "send_read_request", "service_status", "service_reset_parameters",
                  "plan_service_reset", "plan_clear_dtcs"):
         server.tool()(getattr(tools, name))

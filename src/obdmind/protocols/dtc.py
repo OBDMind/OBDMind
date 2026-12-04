@@ -27,6 +27,10 @@ class Dtc:
     flags: List[str] = dataclasses.field(default_factory=list)
     description: str = ""
     module: str = ""
+    description_source: str = ""  # generic table, <make> table, your private data, your notes
+    category: str = ""            # what the code's form says (obdmind.codes.explain)
+    failure_type: str = ""        # the failure type byte in words (UDS, GMLAN)
+    state: str = ""               # the status byte in words
 
     def to_dict(self) -> Dict[str, object]:
         return dataclasses.asdict(self)
