@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import os
+import pathlib
 import json
 import sys
 from typing import Any, Dict, List, Optional, Sequence
@@ -65,6 +66,22 @@ def _print_code(d: Dict[str, Any], indent: str = "    ") -> None:
     extra = [x for x in (d.get("category"), d.get("description_source") and "text: " + d["description_source"]) if x]
     if extra:
         print(f"{sub}{'; '.join(extra)}")
+
+
+def _finish_report(view: Any, a: argparse.Namespace) -> int:
+    from .ui.report import write_report
+
+    path = write_report(view, pathlib.Path(a.out) if a.out else None)
+    if a.json:
+        _print({"report": str(path), **view.to_dict()}, True)
+    else:
+        print(f"{view.title}: {view.modules_answered} modules answered, {view.total_codes} code(s)")
+        print(f"report: {path}")
+    if not a.no_open:
+        import webbrowser
+
+        webbrowser.open(path.resolve().as_uri())
+    return 0
 
 
 def _params(items: List[str]) -> Dict[str, Any]:
@@ -144,6 +161,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--add", metavar="TEXT", help="save TEXT as this code's meaning in your own table "
                     "(~/.obdmind/profiles/<make>/codes.yaml)")
     sp.add_argument("--note", default="", help="with --add: how you found out")
+    sp = sub.add_parser("report", help="read every module's codes and write an HTML report, then open it "
+                        "(read-only)")
+    sp.add_argument("--from", dest="from_file", metavar="CAPTURE",
+                    help="make the report from a saved scan capture (.json); no vehicle needed")
+    sp.add_argument("--scan", action="store_true", help="scan every address even when a profile matches")
+    sp.add_argument("--out", help="report file (default: <vehicle>-<time>.html in reports/ of the repo checkout, else ~/.obdmind/reports; $OBDMIND_REPORTS overrides)")
+    sp.add_argument("--no-open", action="store_true", help="do not open the report in the browser")
+    sp.add_argument("--keep-vin", action="store_true", help="show the full VIN (default: serial hidden)")
     sp = sub.add_parser("dtc", help="read trouble codes from all modules")
     sp.add_argument("--modules", help="comma list of profile module names")
     sp.add_argument("--no-generic", action="store_true", help="skip generic OBD-II")
@@ -197,6 +222,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 
 def _dispatch(a: argparse.Namespace) -> int:
+    if a.cmd == "report" and a.from_file:
+        from .ui import model
+
+        cap = json.loads(pathlib.Path(a.from_file).read_text(encoding="utf-8"))
+        return _finish_report(model.from_capture(cap, a.keep_vin), a)
     if a.cmd == "codes":
         from . import codes as codesmod
         from .protocols.dtc import Dtc
@@ -301,6 +331,9 @@ def _dispatch(a: argparse.Namespace) -> int:
         return 0
 
     with _session(a) as s:
+        if a.cmd == "report":
+            view = s.read_view(a.scan, a.keep_vin, progress=None if a.json else (lambda m: print(m, flush=True)))
+            return _finish_report(view, a)
         if a.cmd == "identify":
             _print(s.identify(), a.json)
         elif a.cmd == "scan":

@@ -15,6 +15,7 @@ Key facts for agents:
 - [README](https://raw.githubusercontent.com/OBDMind/OBDMind/master/README.md): overview, quick start
 - [Getting started](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/getting-started.md): install, adapters, first scan, record and replay
 - [Commands](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/commands.md): every command and option
+- [The report (UI)](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/report.md): HTML report of modules and codes
 - [Trouble codes](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/codes.md): code meaning, state, description tables
 - [Safety and plans](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/safety.md): safety gate, plans, audit log
 - [AI agents (MCP)](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/ai-agents.md): MCP setup and tools

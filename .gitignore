@@ -16,3 +16,7 @@ dist/
 .vscode/
 *.jsonl
 .cache/
+
+# Reports (obdmind report --out reports/...): they hold vehicle details, never committed
+reports/*
+!reports/README.md

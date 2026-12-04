@@ -178,3 +178,24 @@ def test_bmw_addressing_without_atcea_like_the_users_mx():
     # an OBD request afterwards switches automatic formatting back on
     Obd2(link).vin()
     assert fake.caf == "1"
+
+
+class Fake29Mx(FakeMx):
+    """A vehicle whose OBD-II answers only on 29-bit identifiers (GM heavy-duty trucks)."""
+
+    def reply(self, cmd):
+        if not cmd.startswith("AT") and cmd[:2] in ("01", "09"):
+            if self.sp == "7" and (self.cp, self.sh) == ("18", "DB33F1") and cmd == "0100":
+                return "18 DA F1 11 06 41 00 98 59 00 13"
+            return "NO DATA"
+        return super().reply(cmd)
+
+
+def test_generic_obd_falls_back_to_29_bit_and_stays_there():
+    fake = Fake29Mx()
+    link = ElmLink(fake)
+    assert link.request_all(Address.obd(), bytes([0x01, 0x00])) == {"can:18DAF111": bytes.fromhex("41 00 98 59 00 13")}
+    assert link.obd_can_ids == "29"
+    fake.sent.clear()
+    link.request_all(Address.obd(), bytes([0x01, 0x00]))
+    assert "ATSH7DF" not in fake.sent           # no second 11-bit try once 29-bit has answered
