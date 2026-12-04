@@ -32,7 +32,9 @@ vehicles (`src/obdmind/scenarios/*.yaml`). Python 3.10+.
 
 ## How the code fits together
 
-- Front ends (`cli.py`, `mcp_server.py`) use `api.Session`, which wraps the link in
+- UIs live in `src/obdmind/ui/` and display a `ui.model.ReadView` from `Session.read_view()`;
+  they never call protocols or links. The HTML report is `ui/report/`.
+- Front ends (`cli.py`, `mcp_server.py`, `ui/`) use `api.Session`, which wraps the link in
   `safety.GuardedLink`. Features live in `features.py` and `discovery.py`.
 - A link implements `request(addr, data, timeout)`, and `request_frames(addr, data, listen,
   timeout)` where the transport allows raw frames (`ElmLink`, `SimLink`; the base class raises

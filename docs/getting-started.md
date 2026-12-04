@@ -70,6 +70,15 @@ Use `--offline` (or `OBDMIND_OFFLINE=1`) to never contact it.
 obdmind vin 1G1YB2D70J5100000          # no vehicle needed
 ```
 
+## The report
+
+```
+obdmind --link mx:COM12 report
+```
+
+reads every module and opens an HTML page of the modules and their codes. See
+[The report](report.md).
+
 ## Read and clear codes
 
 ```
@@ -101,7 +110,8 @@ before sharing.
 | `~/.obdmind/captures/` | scan results |
 | `~/.obdmind/profiles/` | your own and drafted profiles (override shipped ones with the same id) |
 | `~/.obdmind/plans/` | plans |
+| `~/.obdmind/reports/` | HTML reports (`reports/` of the repo when running from a checkout) |
 | `~/.obdmind/audit.jsonl` | every change sent and every refused request |
 
-`OBDMIND_HOME` moves all of them; `OBDMIND_PROFILES` and `OBDMIND_DATA` add profile and
-manufacturer-data folders.
+`OBDMIND_HOME` moves all of them; `OBDMIND_REPORTS` moves reports only; `OBDMIND_PROFILES` and
+`OBDMIND_DATA` add profile and manufacturer-data folders.

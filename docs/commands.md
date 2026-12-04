@@ -24,6 +24,7 @@ obdmind [--link LINK] [--profile ID] [--record FILE] [--json] [--verbose] <comma
 | `scan [--make M] [--deep] [--no-write] [--keep-vin]` | no profile needed: find every module, read identification and codes, write a capture and a draft profile. `--deep` also tries the GM, Chrysler and 29-bit ranges on any make |
 | `modules` | find modules in the profile's address range |
 | `ident <module>` | identification of one module |
+| `report [--from capture.json] [--scan] [--out file] [--no-open] [--keep-vin]` | read every module and open an HTML report of modules and codes (see [The report](report.md)) |
 | `dtc [--modules a,b] [--no-generic]` | read trouble codes from the profile's modules and generic OBD-II |
 | `did <module> <did>` | read one UDS data identifier (`22`) |
 | `read <module> "<hex>"` | send any read-only request, e.g. `read bmw:12 "18 02 FF FF"`. A module is a profile name or an address (`can:7E0`, `bmw:12`) |

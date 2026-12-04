@@ -1,7 +1,7 @@
 # Architecture
 
 ```
- UI (planned)        CLI (obdmind)        AI agent (MCP server)
+ UI (ui/: report)    CLI (obdmind)        AI agent (MCP server)
         \                 |                  /
          +---------- api.Session ----------+       one entry point for all three
                           |
@@ -30,6 +30,7 @@
 | `src/obdmind/discovery.py` | `obdmind scan`: ranges per make, probing, identification, capture, draft profile |
 | `src/obdmind/features.py` | identify, modules, code read and clear plans, service status and reset plans |
 | `src/obdmind/catalog/` | identifier catalogues from private manufacturer documentation |
+| `src/obdmind/ui/` | `model.py` (ReadView, what every UI shows), `report/` (the HTML report) |
 | `src/obdmind/api.py` | `Session`: the shared entry point |
 | `src/obdmind/cli.py`, `mcp_server.py` | command line, MCP server |
 | `src/obdmind/paths.py` | `~/.obdmind`, profile and data folders, environment variables |

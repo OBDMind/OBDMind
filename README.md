@@ -43,7 +43,8 @@ obdmind --link sim:demo dtc            # try it on a simulated car
 
 obdmind ports                          # find the adapter's COM port (pair Bluetooth first)
 obdmind --link mx:COM12 scan           # unknown car: find every module, read codes
-obdmind --link mx:COM12 dtc            # read codes (uses the matching profile)
+obdmind --link mx:COM12 report         # read every module, open an HTML report of the codes
+obdmind --link mx:COM12 dtc            # read codes in the terminal
 obdmind --link mx:COM12 clear          # make a plan that clears codes (nothing is sent)
 obdmind --link mx:COM12 plan run       # review the plan, type yes to send it
 ```
@@ -66,6 +67,7 @@ Then ask, for example: *"connect to mx:COM12, scan every module and explain the 
 |---|---|
 | [Getting started](docs/getting-started.md) | install, connect an adapter, first scan, record and replay |
 | [Commands](docs/commands.md) | every `obdmind` command and option |
+| [The report (UI)](docs/report.md) | the HTML report of modules and codes; adding another UI |
 | [Trouble codes](docs/codes.md) | what a code means, its state, description tables, recording what you found |
 | [Safety and plans](docs/safety.md) | the safety gate, plans, the audit log |
 | [AI agents (MCP)](docs/ai-agents.md) | setting up the MCP server, its tools, what an agent can and cannot do |

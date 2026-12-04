@@ -107,7 +107,8 @@ def make_from_vin(vin: Optional[str]) -> str:
     return "unknown"
 
 
-def plan_ranges(make: str, deep: bool = False) -> List[Range]:
+def plan_ranges(make: str, deep: bool = False, obd29: bool = False) -> List[Range]:
+    """obd29: generic OBD-II answered on 29-bit identifiers, so the modules are likely there too."""
     ranges = [STANDARD]
     if make == "gm" or deep:
         ranges.append(GM_USDT)
@@ -115,7 +116,7 @@ def plan_ranges(make: str, deep: bool = False) -> List[Range]:
         ranges.append(CHRYSLER)
     if make == "volkswagen" or deep:
         ranges.append(VW)
-    if make in BITS29_MAKES or make == "unknown" or deep:
+    if make in BITS29_MAKES or make == "unknown" or deep or obd29:
         ranges.append(BITS29)
     return ranges
 
@@ -256,11 +257,51 @@ def _mark_duplicates(mods: List[Dict[str, Any]]) -> None:
     """One module reached at two addresses (e.g. VW ABS at 7E4 and 713) has identical identification."""
     seen: Dict[str, str] = {}
     for m in mods:
-        sig = repr(sorted((k, v.get("hex")) for k, v in m.get("ident", {}).items() if "VIN" not in k))
-        if m.get("ident") and sig in seen:
+        items = sorted((k, v.get("hex")) for k, v in m.get("ident", {}).items() if "VIN" not in k)
+        if not items:
+            continue          # nothing but the VIN, which every module of the car shares: no evidence
+        sig = repr(items)
+        if sig in seen:
             m["same_as"] = seen[sig]
         else:
             seen.setdefault(sig, m["address"])
+
+
+def _valid_vin(v: str) -> bool:
+    return len(v) == 17 and v.isalnum() and v.isascii() and not set(v.upper()) & set("IOQ")
+
+
+def _vin_from_modules(mods: List[Dict[str, Any]]) -> Optional[str]:
+    for m in mods:
+        for key, val in (m.get("ident") or {}).items():
+            text = str((val or {}).get("text") or "").strip()
+            if "VIN" in key and _valid_vin(text):
+                return text.upper()
+    return None
+
+
+def _set_vehicle(cap: Dict[str, Any], vin: Optional[str], make: str, say: Callable[[str], None],
+                 source: str = "") -> Dict[str, Any]:
+    """Fill cap["vehicle"] from the VIN (decoded offline, plus vPIC when online). Returns the decode."""
+    old = cap.get("vehicle") or {}
+    cap["vehicle"] = {"vin": vin, "wmi": vin[:3] if vin else None, "make": make,
+                      "model_year_code": vin[9] if vin and len(vin) == 17 else None}
+    if "profiles" in old:
+        cap["vehicle"]["profiles"] = old["profiles"]
+    if source:
+        cap["vehicle"]["vin_source"] = source
+    decoded: Dict[str, Any] = {}
+    if vin:
+        from . import vin as vinmod
+
+        decoded = vinmod.decode(vin)
+        for k, val in decoded.items():
+            if k not in ("vin", "wmi", "make", "source") and val not in (None, ""):
+                cap["vehicle"][k] = val
+        cap["vehicle"]["decoded_by"] = decoded.get("source")
+        cap["vehicle"]["description"] = vinmod.describe(decoded)
+        say(f"vehicle: {cap['vehicle']['description']}")
+    return decoded
 
 
 def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, timeout: float = 0.15,
@@ -301,20 +342,11 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
                 continue
             generic.setdefault("info", {})[f"09 {pid:02X} {name}"] = {
                 k: _show(v[3:] if len(v) > 3 else v) for k, v in answers.items() if v[:1] == bytes([0x49])}
+    obd29 = any(k.startswith("can:18") for k in generic.get("supported_pids") or {})
+    if obd29:
+        generic["can_ids"] = "29-bit"
     make = make or make_from_vin(vin)
-    cap["vehicle"] = {"vin": vin, "wmi": vin[:3] if vin else None, "make": make,
-                      "model_year_code": vin[9] if vin and len(vin) == 17 else None}
-    decoded: Dict[str, Any] = {}
-    if vin:
-        from . import vin as vinmod
-
-        decoded = vinmod.decode(vin)
-        for k, val in decoded.items():
-            if k not in ("vin", "wmi", "make", "source") and val not in (None, ""):
-                cap["vehicle"][k] = val
-        cap["vehicle"]["decoded_by"] = decoded.get("source")
-        cap["vehicle"]["description"] = vinmod.describe(decoded)
-        say(f"vehicle: {cap['vehicle']['description']}")
+    decoded = _set_vehicle(cap, vin, make, say)
     cap["generic"] = generic
 
     # where to look
@@ -330,7 +362,7 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
                 if prof in for_vin:
                     seen_before.add(m.address.key())
     cap["vehicle"]["profiles"] = [p.id for p in curated]
-    ranges = plan_ranges(make, deep)
+    ranges = plan_ranges(make, deep, obd29)
     for prof in [anym] + for_vin if anym else for_vin:   # BMW logical addresses known for this car
         for m in prof.modules:
             if m.address.scheme == "bmw":
@@ -410,6 +442,12 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
         mods.append(entry)
     _mark_duplicates(mods)
     cap["modules"] = mods
+    if not vin:   # generic OBD-II gave none: a module's own VIN (UDS F190) will do
+        vin = _vin_from_modules(mods)
+        if vin:
+            say(f"VIN read from a module ({vin[:11]}...)")
+            _set_vehicle(cap, vin, make if make != "unknown" else make_from_vin(vin), say,
+                         source="module (UDS F190)")
     cap["total_dtcs"] = len(generic.get("dtcs") or []) + sum(len(m.get("dtcs") or []) for m in mods)
     cap["duration_s"] = round(time.time() - t0, 1)
     return cap

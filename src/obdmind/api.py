@@ -83,6 +83,32 @@ class Session:
             discovery._hide_vin_everywhere(cap, cap["vehicle"]["vin"])
         return {"capture": cap, "files": files, "summary": discovery.summary_lines(cap)}
 
+    def read_view(self, scan: bool = False, keep_vin: bool = False, progress: Any = None) -> Any:
+        """Everything a UI shows: identify the vehicle, then read every module's codes, as a
+        ui.model.ReadView. Uses the matching profile when there is one (faster, named modules),
+        otherwise scans every address (and writes the capture and draft profile like `scan`).
+        Read-only."""
+        import time
+
+        from .ui import model
+
+        say = progress or (lambda s: None)
+        t0 = time.monotonic()
+        say("identifying the vehicle")
+        ident = self.identify()
+        if self.profile and not scan:
+            say(f"reading codes with profile {self.profile.id}")
+            report = self.scan_dtcs()
+            return model.from_dtc_report(report, ident, self.profile.id, self.profile.name, self.link.name,
+                                         round(time.monotonic() - t0, 1), keep_vin)
+        if not scan and ident.get("matching_profiles"):
+            say(f"several profiles match ({', '.join(ident['matching_profiles'][:4])}): scanning instead")
+        r = self.scan_vehicle(keep_vin=keep_vin, progress=progress)
+        view = model.from_capture(r["capture"], keep_vin)
+        if ident.get("description") and view.title.endswith("vehicle"):
+            view.title = ident["description"]
+        return view
+
     def discover_modules(self) -> List[str]:
         scan = self._need_profile().scan
         found = features.discover_modules(self.link, scan.get("scheme", "bmw"), int(scan.get("from", 0)),

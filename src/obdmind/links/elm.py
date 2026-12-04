@@ -229,10 +229,15 @@ class ElmLink(Link):
         """Point the adapter at addr. Returns the expected first byte of answers (extended
         addressing) or None."""
         if addr.scheme == "obd":
-            self._set("sp", "ATSP6")
-            self._set("sh", "ATSH7DF")
+            if self.state.get("obd_try") == "29":     # ISO 15765-4 29-bit: 0x18DB33F1, answers 0x18DAF1xx
+                self._set("sp", "ATSP7")
+                self._set("cp", "ATCP18")
+                self._set("sh", "ATSHDB33F1")
+            else:
+                self._set("sp", "ATSP6")
+                self._set("sh", "ATSH7DF")
             self._set("cea", "ATCEA")
-            self._set("cra", "ATCRA")       # default filter: 0x7E8..0x7EF
+            self._set("cra", "ATCRA")       # default filter: 0x7E8..0x7EF, or 0x18DAF1xx on 29-bit
             self._set("fcsm", "ATFCSM0")    # adapter answers each ECU with its own flow control
             return None
         if addr.scheme == "can" and addr.bits29:
@@ -270,6 +275,30 @@ class ElmLink(Link):
         raise LinkError(f"the MX cannot reach address scheme '{addr.scheme}'")
 
     def _exchange(self, addr: Address, data: bytes, timeout: float) -> Dict[int, List[bytes]]:
+        if addr.scheme != "obd":
+            return self._exchange_once(addr, data, timeout)
+        # Generic OBD-II: 11-bit (0x7DF) on most vehicles, 29-bit only on some (GM heavy-duty trucks).
+        # Until one has answered, try both; then stay with the one that did.
+        known = self.state.get("obd_can")
+        last: Optional[NoResponse] = None
+        for bits in [known] if known else ["11", "29"]:
+            self.state["obd_try"] = bits
+            try:
+                msgs = self._exchange_once(addr, data, timeout)
+            except NoResponse as exc:
+                last = exc
+                continue
+            self.state["obd_can"] = bits
+            return msgs
+        assert last is not None
+        raise last
+
+    @property
+    def obd_can_ids(self) -> Optional[str]:
+        """"11" or "29" once a generic OBD-II request has been answered, else None."""
+        return self.state.get("obd_can")
+
+    def _exchange_once(self, addr: Address, data: bytes, timeout: float) -> Dict[int, List[bytes]]:
         self._set("caf", "ATCAF1")
         rx_ext = self._route(addr)
         cap = isotp.single_frame_capacity(rx_ext is not None)

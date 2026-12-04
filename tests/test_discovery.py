@@ -49,3 +49,17 @@ def test_scan_gmc_writes_capture_and_usable_profile(tmp_path, monkeypatch):
     with Session(open_link("sim:gmc-demo")) as s:
         r2 = s.scan_vehicle()
     assert "profile_kept" in r2["files"] and "profile" not in r2["files"]
+
+
+def test_vin_only_ident_is_not_a_duplicate_and_module_vin_is_used():
+    vin = {"22 F190 VIN": {"hex": "..", "text": "1GTDEMA0XRZ000001"}}
+    mods = [{"address": "can:18DA11F1", "ident": dict(vin)}, {"address": "can:18DA18F1", "ident": dict(vin)}]
+    discovery._mark_duplicates(mods)
+    assert not any(m.get("same_as") for m in mods)          # engine and transmission share only the VIN
+    assert discovery._vin_from_modules(mods) == "1GTDEMA0XRZ000001"
+    assert discovery._vin_from_modules([{"ident": {"22 F190 VIN": {"text": "\xff" * 17}}}]) is None
+
+
+def test_29_bit_obd_adds_the_29_bit_sweep():
+    names = [r.name for r in discovery.plan_ranges("gm", obd29=True)]
+    assert any("29-bit" in n for n in names)

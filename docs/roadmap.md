@@ -26,5 +26,6 @@ Scope for now: read and clear codes, and service-reminder reset. Live data comes
    (GM, BMW, Mercedes, motorcycles).
 6. **MX improvements:** multi-frame transmit for long writes, K-line (ISO 9141 / KWP2000) for
    older vehicles.
-7. **UI:** a local web interface on the same session API; a mobile app later.
+7. **UI:** done: the HTML report (`obdmind report`). Next: a live local page with Connect and
+   Read buttons (`obdmind ui`) reusing the same page; a mobile app later.
 8. **Release:** publish on PyPI.
