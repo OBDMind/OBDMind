@@ -6,7 +6,7 @@ every module, read and explain codes, and prepare plans for a person to run.
 ## Set up
 
 ```
-pip install -e ".[mcp]"
+pip install -e ".[mcp]"      # adds the MCP server (the optional "mcp" extra); with install.bat: install mcp
 ```
 
 **Claude Code:**

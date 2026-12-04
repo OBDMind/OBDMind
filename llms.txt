@@ -25,6 +25,7 @@ Key facts for agents:
 ## Development
 
 - [CLAUDE.md](https://raw.githubusercontent.com/OBDMind/OBDMind/master/CLAUDE.md): rules and orientation for AI agents changing the code
+- [Developer guide](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/developer.md): vocabulary, layers, common tasks, working with an AI assistant
 - [Architecture](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/architecture.md): layers and source map
 - [Profile schema](https://raw.githubusercontent.com/OBDMind/OBDMind/master/profiles/schema.json): JSON Schema of the profile format
 

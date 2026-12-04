@@ -48,3 +48,24 @@ def test_report_command_writes_a_file(tmp_path, obdmind_home):
     assert "Catalytic converter efficiency below threshold" in page and "trouble codes" in page
     assert main(["--link", "sim:demo", "report", "--no-open"]) == 0             # default folder
     assert list((obdmind_home / "reports").glob("*.html"))
+
+
+def test_status_line_bar_and_plain_mode():
+    import io
+
+    from obdmind.ui.console import Status
+
+    out = io.StringIO()
+    with Status(stream=out, live=False) as st:
+        st.say("probing 10 addresses")
+        st.say("  ... 5/10")
+        st.say("  found can:7E0 (7E 00)")
+    assert out.getvalue().splitlines() == ["probing 10 addresses", "  found can:7E0 (7E 00)"]
+    live = Status("connecting", stream=io.StringIO(), live=True)
+    live.say("probing 10 addresses")
+    live.say("  ... 5/10")
+    assert "[##########..........] 5/10  probing 10 addresses" in live.line()
+    live.done()
+    quiet = io.StringIO()
+    Status(stream=quiet, quiet=True).say("anything")
+    assert quiet.getvalue() == ""

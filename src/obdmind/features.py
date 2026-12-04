@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import datetime
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import codec
 from . import codes as codesmod
@@ -169,10 +169,13 @@ OBD_QUIET_S = 10.0
 
 
 def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[List[str]] = None,
-              generic: bool = True, obd_sent_at: Optional[float] = None) -> Dict[str, Any]:
+              generic: bool = True, obd_sent_at: Optional[float] = None,
+              progress: Optional[Callable[[str], None]] = None) -> Dict[str, Any]:
     """Read trouble codes from every profile module and the emissions ECUs (generic OBD-II).
     obd_sent_at: time.monotonic() of a generic OBD request just made (e.g. the VIN read)."""
     import time
+
+    say = progress or (lambda s: None)
 
     report: Dict[str, Any] = {"time": datetime.datetime.now().isoformat(timespec="seconds"), "modules": {}}
     make = profile.make if profile else ""
@@ -180,12 +183,15 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
     if do_generic:
         report["modules"]["generic OBD-II"] = None          # keeps it first in the report
     todo = [m for m in (profile.modules if profile else []) if not modules or m.name in modules]
-    for m in todo:
+    for i, m in enumerate(todo, 1):
         if m.address.scheme not in link.schemes:
             report["modules"][m.name] = {"ok": False, "error": f"not reachable over {link.name}"}
         else:
+            say(f"  {m.name}")
             report["modules"][m.name] = _module_dtcs(link, m, make)
+        say(f"  ... {i}/{len(todo)}")
     if do_generic:
+        say("  generic OBD-II")
         try:
             codes = Obd2(link).read_dtcs()
             codesmod.annotate(codes, make)
@@ -197,8 +203,10 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
     if silent and obd_sent_at is not None:
         wait = OBD_QUIET_S - (time.monotonic() - obd_sent_at)
         if wait > 0:
+            say(f"waiting {wait:.0f} s for {len(silent)} module(s) that went quiet after the OBD-II request")
             time.sleep(wait)
     for m in silent:
+        say(f"  retrying {m.name}")
         r = _module_dtcs(link, m, make)
         if r.get("ok"):
             r["retried"] = True

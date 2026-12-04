@@ -98,7 +98,7 @@ class Session:
         ident = self.identify()
         if self.profile and not scan:
             say(f"reading codes with profile {self.profile.id}")
-            report = self.scan_dtcs()
+            report = self.scan_dtcs(progress=progress)
             return model.from_dtc_report(report, ident, self.profile.id, self.profile.name, self.link.name,
                                          round(time.monotonic() - t0, 1), keep_vin)
         if not scan and ident.get("matching_profiles"):
@@ -120,8 +120,10 @@ class Session:
         prof = self._need_profile()
         return features.module_ident(self.link, prof.module(module))
 
-    def scan_dtcs(self, modules: Optional[List[str]] = None, generic: bool = True) -> Dict[str, Any]:
-        return features.scan_dtcs(self.link, self.profile, modules, generic, getattr(self, "_obd_at", None))
+    def scan_dtcs(self, modules: Optional[List[str]] = None, generic: bool = True,
+                  progress: Any = None) -> Dict[str, Any]:
+        return features.scan_dtcs(self.link, self.profile, modules, generic, getattr(self, "_obd_at", None),
+                                  progress)
 
     def read_did(self, module: str, did: int) -> Dict[str, Any]:
         raw = Uds(self.link, self._addr(module)).read_did(did)

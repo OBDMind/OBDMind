@@ -108,3 +108,16 @@ def test_mcp_server_end_to_end():
     assert {"scan_dtcs", "plan_service_reset", "send_read_request"} <= names
     assert not any("run" in n or "write" in n or "execute" in n for n in names)
     assert "8000" in str(res)
+
+
+def test_plan_run_refuses_an_answer_piped_in(monkeypatch, capsys):
+    import io
+    import sys
+
+    from obdmind.cli import main
+
+    assert main(["clear"]) == 0                         # a plan in the test's own home folder
+    monkeypatch.setattr(sys, "stdin", io.StringIO("yes\n"))
+    assert main(["--link", "sim:demo", "plan", "run"]) == 1
+    out = capsys.readouterr().out
+    assert "needs a person at the keyboard" in out and "step 1: OK" not in out

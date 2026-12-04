@@ -8,8 +8,9 @@ with `README.md`, then `docs/architecture.md` for the source map.
 
 - **Never send a change to a real vehicle on your own.** Anything other than a read goes
   through a plan (`obdmind clear`, `obdmind service plan`) that a person runs with
-  `obdmind plan run` and confirms by typing `yes`. Do not pipe `yes` into it, do not bypass
-  `GuardedLink`, and do not add an MCP tool that runs plans.
+  `obdmind plan run` and confirms by typing `yes` (it refuses input that is not a terminal). Do
+  not pipe or script `yes` into it, do not bypass `GuardedLink`, and do not add an MCP tool that
+  runs plans.
 - **Reads are fine** on a connected vehicle (`scan`, `dtc`, `read`, `did`, `ident`).
 - **No manufacturer data in the repo.** Dealer-tool files, SGBD/ODX documentation and
   manufacturer trouble-code texts go only in `private/<make>/` (gitignored) or `~/.obdmind/data`.

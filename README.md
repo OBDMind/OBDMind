@@ -2,21 +2,24 @@
 
 Open-source vehicle diagnostics for people and AI agents.
 
-OBDMind reads and clears trouble codes in **every module** of a vehicle, not only the engine, and
-is built to reset service reminders. An AI assistant can drive it through the
-[Model Context Protocol](https://modelcontextprotocol.io) (MCP): it can scan the car, read and
-explain codes and prepare changes, but nothing that changes the vehicle is sent until a person
-reviews it and types `yes`.
+- Reads and clears trouble codes in **every module** of a vehicle, not only the engine.
+- Works on cars and trucks; motorcycles (BMW Motorrad) are in progress.
+- Built to reset service reminders.
+- An AI assistant can drive it through the
+  [Model Context Protocol](https://modelcontextprotocol.io) (MCP): it can scan the car, read and
+  explain codes and prepare changes.
+- Nothing that changes the vehicle is sent until a person reviews it and types `yes`.
 
-> **Status: early development, not released yet.** Reading and clearing codes works on real cars
-> through an OBDLink MX. The BMW ENET link is tested only against a simulated gateway, and no
-> service-reset recipe has been confirmed on a vehicle yet.
+<img src="docs/report-example.png" width="660" alt="OBDMind trouble-code report: modules, codes, descriptions and their state">
+
+*The report from `obdmind report` ([details](docs/report.md)), here for the simulated GMC demo
+vehicle.*
 
 ## What it does
 
-- **Codes in every module:** generic OBD-II plus manufacturer diagnostics: UDS (ISO 14229),
+- **Trouble codes in every module:** generic OBD-II plus manufacturer diagnostics: UDS (ISO 14229),
   KWP2000 (ISO 14230), GM GMLAN, BMW extended addressing.
-- **Codes explained:** each code comes with its meaning (about 250 standard codes, plus make
+- **Trouble codes explained:** each code comes with its meaning (about 250 standard codes, plus make
   tables that grow from real vehicles), its state in words (active, stored, pending) and its
   failure type. You can record what a code turned out to mean.
 - **Works on an unknown car:** `obdmind scan` takes the make from the VIN, finds the modules,
@@ -37,29 +40,196 @@ reviews it and types `yes`.
 
 ## Quick start
 
-```
-pip install -e .                       # from a checkout, Python 3.10+
-obdmind --link sim:demo dtc            # try it on a simulated car
+### Install (once, Windows)
 
-obdmind ports                          # find the adapter's COM port (pair Bluetooth first)
-obdmind --link mx:COM12 scan           # unknown car: find every module, read codes
-obdmind --link mx:COM12 report         # read every module, open an HTML report of the codes
+1. **Install Python** (3.10 or newer) from [python.org/downloads](https://www.python.org/downloads/).
+   On the installer's first screen, tick **"Add python.exe to PATH"**.
+2. **Get OBDMind**, one of two ways:
+   - **Not a programmer: download the ZIP.** At the top of this page, click the green
+     **Code** button (1), then **Download ZIP** (2). Right-click the downloaded ZIP, choose
+     **Extract All**, and open the `OBDMind-master` folder inside.
+
+     <img src="docs/github-download-zip.png" width="360" alt="GitHub Code button, then Download ZIP">
+
+   - **Programmer: clone it.**
+     ```
+     git clone https://github.com/OBDMind/OBDMind
+     cd OBDMind
+     ```
+     (or `pip install -e .` into your own environment, see
+     [Getting started](docs/getting-started.md#install)).
+3. **Double-click `install.bat`** in the OBDMind folder (or run `install` there). It sets
+   everything up (a minute or two) and says when it is done. If Windows shows "Windows protected
+   your PC", click **More info**, then **Run anyway**.
+4. **Open a Command Prompt in that folder:** in File Explorer, click the address bar, type `cmd`
+   and press Enter. Every command below is typed there.
+5. **Try it without a car:** type `obdmind --link sim:demo report` and press Enter. A sample
+   report opens in your browser.
+
+   <img src="docs/command-prompt-demo.png" width="460" alt="Command Prompt in the OBDMind folder with the command obdmind --link sim:demo report">
+
+`obdmind` works in a Command Prompt opened in the OBDMind folder. In PowerShell (Windows
+Terminal's default) type `.\obdmind` instead. Linux and macOS: see
+[Getting started](docs/getting-started.md#install).
+
+### Read trouble codes
+
+1. **Plug the adapter** into the OBD-II port, under the dashboard on the driver's side.
+2. **Turn the ignition on** (engine running or not). Leave it on until the read finishes.
+3. **Pair the adapter** (first time only): pair the OBDLink MX over Bluetooth in Windows
+   settings, then run `obdmind ports` and note its COM port (e.g. `COM12`).
+4. **Read the codes:**
+   ```
+   obdmind --link mx:COM12 report
+   ```
+   OBDMind reads the VIN, works out the vehicle and reads every module it finds. This takes about
+   a minute with a known vehicle, a few minutes with an unknown one. Nothing on the car is changed.
+5. **Read the report.** It opens in your browser: each module, its codes, what each code means
+   (or "n/a" if not known yet) and whether it is active now or only stored. The file stays in
+   `reports/`.
+
+Tip: save the adapter in the `OBDMIND_LINK` environment variable and every command works without
+`--link` (e.g. just `obdmind report`). In the Command Prompt:
+
+```
+setx OBDMIND_LINK mx:COM12
+```
+
+Then close the Command Prompt and open a new one: `setx` saves it for good, but only new windows
+see it. (`set OBDMIND_LINK=mx:COM12` instead lasts until this window closes.)
+
+### Clear trouble codes
+
+Fix the cause first: a code that comes back after clearing points to a real fault.
+
+1. Adapter plugged in, **ignition on, engine off**.
+2. **Make a plan** (nothing is sent yet):
+   ```
+   obdmind --link mx:COM12 identify               # shows the matching profile, e.g. bmw-z4-e89
+   obdmind --profile bmw-z4-e89 clear             # every module the profile knows
+   obdmind clear                                  # no profile: engine / emissions codes only
+   ```
+3. **Run it:**
+   ```
+   obdmind --link mx:COM12 plan run
+   ```
+   It lists every request it will send; type `yes` to send them (anything else cancels).
+4. **Check:** run `obdmind --link mx:COM12 report` again; the codes should be gone.
+
+Clearing also resets the emissions readiness monitors: the car needs some driving before an
+emissions test will pass.
+
+### Reset a service reminder
+
+Experimental: no reset recipe has been confirmed on a vehicle yet, and only profiles with a
+`service` section support it (`obdmind profiles` lists them).
+
+1. Adapter plugged in, **ignition on, engine off**.
+2. **See the current state:** `obdmind --link mx:COM12 --profile <id> service status`
+3. **Make a plan:** `obdmind --profile <id> service plan`, plus the profile's values, e.g.
+   `date=2027-06-01 km=10000`
+4. **Run it:** `obdmind --link mx:COM12 plan run`, review, type `yes`.
+5. **Check:** `service status` again, or the reminder on the dashboard.
+
+### All commands
+
+```
+obdmind ports                          # find the adapter's COM port
+obdmind --link mx:COM12 report         # read every module, open an HTML report
 obdmind --link mx:COM12 dtc            # read codes in the terminal
-obdmind --link mx:COM12 clear          # make a plan that clears codes (nothing is sent)
+obdmind --link mx:COM12 scan           # unknown car: find every module, write a draft profile
+obdmind codes P0171                    # explain a code, no vehicle needed
+obdmind clear                          # make a plan that clears codes (nothing is sent)
 obdmind --link mx:COM12 plan run       # review the plan, type yes to send it
 ```
 
-Set `OBDMIND_LINK=mx:COM12` once to drop `--link` from every command.
+See [docs/commands.md](docs/commands.md) for the rest.
 
 ### With an AI assistant
 
+An AI assistant such as Claude talks to OBDMind through its MCP server, an optional part. Add
+it, then tell the assistant where OBDMind is (replace `C:\OBDMind` with your OBDMind folder):
+
 ```
-pip install -e ".[mcp]"
-claude mcp add obdmind -- obdmind mcp                                   # Claude Code
-# Claude Desktop: {"mcpServers": {"obdmind": {"command": "obdmind", "args": ["mcp"]}}}
+install mcp                                  # in the OBDMind folder: adds the MCP server
+                                             # (programmers: pip install -e ".[mcp]")
+
+claude mcp add obdmind -- C:\OBDMind\.venv\Scripts\obdmind.exe mcp      # Claude Code
 ```
 
+Claude Desktop: add to its config file (Settings, Developer, Edit Config):
+`{"mcpServers": {"obdmind": {"command": "C:\\OBDMind\\.venv\\Scripts\\obdmind.exe", "args": ["mcp"]}}}`
+
 Then ask, for example: *"connect to mx:COM12, scan every module and explain the codes"*.
+
+## Questions and answers
+
+**Which vehicles work?**
+Any vehicle whose diagnostics use CAN at 500 kbps (ISO 15765-4, 11-bit or 29-bit identifiers):
+in the US nearly every car and light truck from model year 2008, in Europe most from about the
+same time. The OBDLink MX also speaks the older OBD-II protocols (SAE J1850 PWM and VPW, ISO 9141-2,
+ISO 14230 KWP2000 on K-line, CAN at 250 kbps); OBDMind does not use them yet, so most vehicles
+before 2008 are not supported. Motorcycles (BMW Motorrad) and the BMW ENET cable are in progress.
+
+**Which adapter do I need?**
+The OBDLink MX (Bluetooth) is the one tested. Other ELM327 or STN adapters may work
+(`--link elm:COM5@38400`) but are untested.
+
+**Can it damage my car?**
+Reading is read-only: the safety gate lets only read requests through. Clearing codes or
+resetting a reminder is sent only after you see the exact requests and type `yes`. Every change
+is logged.
+
+**A module says "no response". Is it broken?**
+Usually not. It may be asleep, need the ignition on, or not be on the diagnostic connector at
+all. Try again with the ignition on.
+
+**What does "n/a" mean in the report?**
+OBDMind has no description of that code yet. The code itself was read correctly; look it up in
+the service manual or online, and record what you found with `obdmind codes <code> --make <make>
+--add "<meaning>"`.
+
+**I cleared a code and it came back.**
+The fault is still there: clearing only erases the record. Fix the cause, then clear again.
+
+**Does it need the internet?**
+Only to install, and to decode the VIN (year, model, engine) with the US government's free
+decoder (NHTSA vPIC). Without internet, or with `--offline`, the VIN is decoded from its own
+characters and everything else works the same.
+
+**Is my data sent anywhere?**
+Only the VIN, to NHTSA vPIC, for decoding (`--offline` turns that off). Reports and scans stay
+on your PC; reports hide the VIN's serial number unless you ask for it with `--keep-vin`.
+
+**What is the MCP server?**
+An optional part that lets an AI assistant use OBDMind. MCP (Model Context Protocol) is a
+standard way for AI apps to call outside programs as tools. `obdmind mcp` offers tools such as
+*identify the car*, *read codes*, *explain codes* and *make a clear plan*; the assistant calls
+them and gets structured results back.
+
+**Do I need an AI assistant or the MCP server?**
+No. Every command and the report work on their own, offline, with no AI.
+
+**Which AI assistants work with it?**
+Any that support MCP, such as Claude Desktop and Claude Code (see
+[AI agents](docs/ai-agents.md)).
+
+**Can the AI change something on my car?**
+No. The MCP server can make a plan but has no tool that runs one, and `obdmind plan run` only
+accepts a `yes` typed by a person in a Command Prompt or terminal window: an answer piped in by
+a script or an AI tool is refused.
+
+**Why not let the AI run `obdmind` commands directly?**
+An assistant with a terminal (Claude Code) can, for reading. MCP still matters: most AI apps have
+no terminal, the MCP server keeps one connection to the adapter for the whole conversation, and
+it is a hard boundary: no tool that changes the car exists there.
+
+**Does it work on Linux or macOS?**
+It is Python, so it should: install it by hand ([Getting started](docs/getting-started.md#install))
+and use the adapter's serial port. It has been tested on Windows only.
+
+**Is it free?**
+Yes. The code is MIT licensed, the vehicle profiles and code tables are public domain (CC0).
 
 ## Documentation
 
@@ -73,6 +243,7 @@ Then ask, for example: *"connect to mx:COM12, scan every module and explain the 
 | [AI agents (MCP)](docs/ai-agents.md) | setting up the MCP server, its tools, what an agent can and cannot do |
 | [Adapters and protocols](docs/adapters.md) | MX, ELM327, ENET, simulator; addressing and scan ranges |
 | [Vehicle profiles](docs/profiles.md) | the profile format, generated and curated profiles |
+| [Developer guide](docs/developer.md) | for developers (and their AI assistants): vocabulary, layers, common tasks, testing without a car |
 | [Architecture](docs/architecture.md) | layers, source map, design choices |
 | [Vehicle notes](docs/vehicle-notes.md) | what was learned on real vehicles |
 | [Data and licensing](docs/licensing.md) | MIT code, CC0 profiles, manufacturer data stays private |
@@ -81,6 +252,8 @@ Then ask, for example: *"connect to mx:COM12, scan every module and explain the 
 AI agents working on this repository: start with [CLAUDE.md](CLAUDE.md) or [llms.txt](llms.txt).
 
 ## Development
+
+See the [Developer guide](docs/developer.md).
 
 ```
 python -m venv .venv && .venv/Scripts/pip install -e ".[dev]"     # Windows; .venv/bin/pip elsewhere
@@ -91,8 +264,8 @@ python -m venv .venv && .venv/Scripts/pip install -e ".[dev]"     # Windows; .ve
 ## Safety
 
 OBDMind can write to vehicle computers, and a wrong write can disable a module. Reads pass
-freely; anything else is refused unless it is an exact request of a plan a person approved. The
-MCP server has no tool that sends a change. See [Safety and plans](docs/safety.md).
+freely; anything else is refused unless it is an exact request of a plan a person approved by
+typing `yes` in an interactive window. The MCP server has no tool that sends a change. See [Safety and plans](docs/safety.md).
 
 Use at your own risk. OBDMind is not affiliated with or endorsed by any vehicle or adapter
 manufacturer; names are used only to describe compatibility.

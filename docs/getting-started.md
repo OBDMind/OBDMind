@@ -4,6 +4,12 @@
 
 Python 3.10 or newer.
 
+**Windows, the easy way:** download the ZIP (or clone), double-click `install.bat`, then type
+`obdmind ...` in a Command Prompt opened in that folder (`.\obdmind ...` in PowerShell).
+`install.bat` makes the `.venv` below; `obdmind.bat` runs the program from it.
+
+**By hand** (any system):
+
 ```
 git clone https://github.com/OBDMind/OBDMind
 cd OBDMind
