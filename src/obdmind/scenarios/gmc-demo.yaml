@@ -1,0 +1,33 @@
+# A made-up GMC truck for `obdmind --link sim:gmc-demo scan`: GM-style addresses (requests 0x24x,
+# answers +0x400), one UDS module, one GMLAN-style module (1A reads, no UDS 19 / KWP 18).
+name: GMC demo truck
+vin: 1GTDEMO0XRZ000001
+modules:
+  can:7E0:                              # engine: answers generic OBD and UDS
+    "09 02": "49 02 01 31 47 54 44 45 4D 4F 30 58 52 5A 30 30 30 30 30 31"
+    "01 00": "41 00 BE 3E A8 13"
+    "01 01": "41 01 81 07 65 00"
+    "03":    "43 01 01 71"
+    "07":    "47 00"
+    "0A":    "4A 00"
+    "22 F1 90": "62 F1 90 31 47 54 44 45 4D 4F 30 58 52 5A 30 30 30 30 30 31"
+    "22 F1 87": "62 F1 87 31 32 36 37 30 31 32 33"
+    "22 F1 89": "62 F1 89 45 30 39 2D 30 31 2E 30 32"
+    "19 02 2D": "59 02 FF 01 71 00 2F 05 63 00 08"
+  can:7E2:                              # transmission
+    "22 F1 87": "62 F1 87 32 34 32 39 39 38 37 36"
+    "19 02 2D": "59 02 FF"
+  can:241/641:                          # body control, GMLAN (as on a real 2018 Corvette)
+    "3E":    "7E"
+    "1A C1": "5A C1 00 CE 49 A8"
+    "1A CB": "5A CB 00 CE 49 A7"
+    "1A DB": "5A DB 43 4E"
+    "A9 81 12":                         # codes come as raw frames on 0x541
+      - "641: 03 7F A9 78 AA AA AA AA"
+      - "541: 81 B1 09 00 19 00 00 00"
+      - "541: 81 00 00 00 FF 00 00 00"
+    "04":    "44"
+  can:24B/64B:                          # front camera (address known from opendbc)
+    "1A C1": "5A C1 00 C1 66 82"
+    "A9 81 12":
+      - "54B: 81 00 00 00 FF 00 00 00"

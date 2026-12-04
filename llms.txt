@@ -1,0 +1,33 @@
+# OBDMind
+
+> Open-source vehicle diagnostics for people and AI agents, in Python. Reads and clears trouble codes in every module of a vehicle (generic OBD-II, UDS, KWP2000, GM GMLAN, BMW extended addressing) through an OBDLink MX / ELM327 adapter or a BMW ENET cable, and is built to reset service reminders. Includes an MCP server: an agent can read and prepare changes as plans, but only a person can run a plan. Code MIT, vehicle profiles CC0.
+
+Key facts for agents:
+
+- Command line: `obdmind --link mx:COM12 <command>`; `scan` (no profile needed), `dtc`, `clear` (makes a plan), `plan run` (person types yes).
+- MCP server: `obdmind mcp` (install with `pip install "obdmind[mcp]"`). It has read tools and plan-making tools, and no tool that sends a change.
+- Reads are always allowed; everything else is refused unless it is an exact request of an approved, running plan.
+- Vehicle knowledge lives in YAML profiles under `profiles/<make>/`, validated against `profiles/schema.json`.
+- Manufacturer documentation is never in the repository.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/OBDMind/OBDMind/master/README.md): overview, quick start
+- [Getting started](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/getting-started.md): install, adapters, first scan, record and replay
+- [Commands](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/commands.md): every command and option
+- [Safety and plans](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/safety.md): safety gate, plans, audit log
+- [AI agents (MCP)](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/ai-agents.md): MCP setup and tools
+- [Adapters and protocols](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/adapters.md): addresses, links, protocols, scan ranges
+- [Vehicle profiles](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/profiles.md): profile format
+
+## Development
+
+- [CLAUDE.md](https://raw.githubusercontent.com/OBDMind/OBDMind/master/CLAUDE.md): rules and orientation for AI agents changing the code
+- [Architecture](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/architecture.md): layers and source map
+- [Profile schema](https://raw.githubusercontent.com/OBDMind/OBDMind/master/profiles/schema.json): JSON Schema of the profile format
+
+## Optional
+
+- [Vehicle notes](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/vehicle-notes.md): quirks found on real vehicles
+- [Data and licensing](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/licensing.md)
+- [Roadmap](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/roadmap.md)

@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../schema.json
+# Copy to profiles/<make>/<model>.yaml and fill in. Files in folders starting with "_" are not
+# loaded as profiles. The format is defined in profiles/schema.json (editors with YAML support use
+# it for completion and checks); `obdmind profiles --check` validates every profile.
+# Write everything in your own words, from what you observed on your own vehicle. Do not paste
+# manufacturer documentation or dealer-tool data (see profiles/README.md).
+id: make-model-years          # unique, lowercase with dashes, e.g. ford-f150-2015-2020
+name: Make Model (years)
+make: make                    # folder name: generic, bmw, ford, gm, toyota, ...
+# extends: make-model-opendbc # optional: build on a generated profile; your fields win,
+                              # modules merge by name (then 'address' may be left out)
+verified: false               # true once someone confirmed the profile on a real vehicle
+links: [mx]                   # mx (OBDLink / ELM327), enet (BMW Ethernet), sim
+models: [Make Model 2015-2020]
+match:
+  wmi: [XXX]                  # first 3 VIN characters that select this profile
+scan: {scheme: can, from: 0x700, to: 0x7FF}   # how to find modules: bmw (logical) or can (tx IDs)
+modules:
+  # address forms: can:7E0 (answer on 0x7E8), can:7E0/7E8 (explicit answer id),
+  #   can:750.0F (sub-address 0x0F, Toyota style), can:18DA30F1 (29-bit), bmw:12 (BMW logical)
+  # protocol: uds, kwp, or auto (try UDS, then KWP2000)
+  # quote text containing commas or colons: description: "engine (2.0, turbo)"
+  - name: engine
+    address: "can:7E0"
+    protocol: uds
+    description: engine computer
+    verified: false
+    # dtc_request: "19 02 2D"         # only if the default code request does not work
+    # fw_versions: ["ABC-123"]         # firmware versions seen, for identification
+service:
+  status:
+    # type: u8 s8 u16 s16 u32 s32 (big-endian; add le for little-endian), ascii, hex, date_dmy
+    # optional mul / div / add scaling; DIDs are 4 hex digits in quotes
+    - {name: distance to service, module: engine, did: "1234", type: u16, unit: km, verified: false}
+  reset:
+    verified: false
+    notes: what the recipe does and what is known about it
+    params:
+      km: distance to the next service in km
+    steps:
+      # request: hex bytes plus {param:type}; read steps before / after make the result visible
+      - {module: engine, request: "22 12 34", description: read before}
+      - {module: engine, request: "2E 12 34 {km:u16}", description: write distance to next service}
+      - {module: engine, request: "22 12 34", description: read back}

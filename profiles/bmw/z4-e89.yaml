@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../schema.json
+# BMW Z4 E89 (2009-2016), D-CAN on OBD pins 6/14, BMW extended addressing.
+# Modules marked verified answered on a 2015 Z4 sDrive28i (N20), read through D-CAN, with the
+# code-read request shown: first through another adapter (2026-11), then the scan of 2026-12-04
+# through an OBDLink MX (ELM327 v1.3a mode, extended addressing done by obdmind), which also found
+# the modules listed by address. Every module there answered 18 02 FF FF.
+id: bmw-z4-e89
+name: BMW Z4 E89 (2009-2016)
+make: bmw
+verified: false              # profile as a whole: service reset not done yet
+links: [mx, sim]
+match:
+  wmi: [WBA, WBS]            # all BMW cars: confirm with the module scan
+scan: {scheme: bmw, from: 0x00, to: 0xFF}
+notes: >-
+  Nothing answered at bmw:2B (where an E89 electric parking brake module was expected) in any scan
+  of the test car, so it is not listed. The transmission also answers at can:7E1 (generic OBD-II).
+  Modules listed as module-<address> answered but are not identified yet; name them when known.
+modules:
+  - {name: jbe,   address: "bmw:00", protocol: kwp, dtc_request: "18 00 FF 00", verified: true,  description: "junction box / central gateway"}
+  - {name: acsm,  address: "bmw:01", protocol: kwp, dtc_request: "18 00 FF 00", verified: true,  description: "crash safety / airbags"}
+  - {name: dme,   address: "bmw:12", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "engine (N20, MEVD17.2)",
+     clear_request: "14 FF FF", clear_verified: true}    # BMW KWP clear (all codes): 54 FF FF, 2026-12-04
+  - {name: egs,   address: "bmw:18", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "transmission"}
+  - {name: dsc,   address: "bmw:29", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "stability control / ABS"}
+  - {name: eps,   address: "bmw:30", protocol: kwp, dtc_request: "18 00 FF 00", verified: true,  description: "electric power steering"}
+  - {name: cas,   address: "bmw:40", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "car access system"}
+  - {name: kombi, address: "bmw:60", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "instrument cluster"}
+  - {name: frm,   address: "bmw:72", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "footwell module (lights, windows)"}
+  - {name: module-17, address: "bmw:17", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-20, address: "bmw:20", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-27, address: "bmw:27", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-2a, address: "bmw:2A", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-36, address: "bmw:36", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-37, address: "bmw:37", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-3f, address: "bmw:3F", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-56, address: "bmw:56", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-5e, address: "bmw:5E", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-61, address: "bmw:61", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-64, address: "bmw:64", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-67, address: "bmw:67", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-73, address: "bmw:73", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+  - {name: module-78, address: "bmw:78", protocol: kwp, dtc_request: "18 02 FF FF", verified: true, description: "not identified yet"}
+service:
+  status: []                 # TODO: condition-based service (CBS) data lives in the cluster / JBE
+  # reset: not known yet

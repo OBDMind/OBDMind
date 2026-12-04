@@ -1,0 +1,96 @@
+# Getting started
+
+## Install
+
+Python 3.10 or newer.
+
+```
+git clone https://github.com/OBDMind/OBDMind
+cd OBDMind
+python -m venv .venv
+.venv/Scripts/pip install -e .          # Windows; .venv/bin/pip on Linux and macOS
+.venv/Scripts/pip install -e ".[mcp]"   # optional: the MCP server for AI agents
+```
+
+## Try it without a car
+
+The simulator has built-in vehicles:
+
+```
+obdmind --link sim:demo identify        # VIN, matching profile
+obdmind --link sim:demo dtc             # codes from several modules
+obdmind --link sim:gmc-demo scan        # scan an unknown (GM) car
+obdmind --link sim:motorrad-demo --profile bmw-motorrad-r1250gs service status
+```
+
+## Connect an adapter
+
+**OBDLink MX (Bluetooth):** pair it in the operating system (PIN 1234 if asked), then
+`obdmind ports` lists the serial ports; the MX is a Bluetooth COM port, e.g. `COM12`. Plug it into
+the vehicle's OBD socket and switch the ignition on (engine running is fine too).
+
+```
+obdmind --link mx:COM12 identify
+```
+
+Other ELM327 / STN adapters: `elm:COM5`, or `elm:COM5@38400` for a fixed baud rate.
+
+**BMW ENET cable:** connect it to an Ethernet port (a USB Ethernet adapter works), switch off VPNs,
+switch the ignition on, then `obdmind enet-discover`, and use `--link enet:auto`.
+
+To avoid typing the link every time, set the environment variable `OBDMIND_LINK`, e.g.
+`OBDMIND_LINK=mx:COM12`.
+
+## First scan
+
+```
+obdmind --link mx:COM12 scan
+```
+
+The scan needs no profile. It reads the VIN, takes the make from it, probes the address ranges
+that make uses, and for every module that answers reads its identification and trouble codes.
+It writes:
+
+- a capture: `~/.obdmind/captures/<make>-scan-<vin>-<time>.json` (the VIN's serial part is
+  hidden unless `--keep-vin`);
+- a draft profile: `~/.obdmind/profiles/<make>/`, used automatically next time (unless a shipped
+  profile already matches the VIN).
+
+Scanning only reads. It takes from a few seconds to a few minutes, depending on the make and
+the adapter.
+
+## Read and clear codes
+
+```
+obdmind --link mx:COM12 dtc                     # all modules of the matching profile + generic OBD-II
+obdmind --link mx:COM12 dtc --modules dme       # one module
+obdmind --link mx:COM12 clear --modules dme     # make a plan; nothing is sent
+obdmind --link mx:COM12 plan run                # review it, type yes
+```
+
+Clearing the generic OBD-II codes also resets the emissions readiness monitors, which some
+inspections check. Re-read the codes afterwards: a code that comes back points to a real fault.
+
+See [Safety and plans](safety.md) for how plans work.
+
+## Record and replay
+
+```
+obdmind --link mx:COM12 --record z4.jsonl dtc     # save every exchange
+obdmind --link sim:z4.jsonl dtc                   # replay it without the car
+```
+
+Recordings are useful for bug reports and for writing tests. They contain the VIN: remove it
+before sharing.
+
+## Where files go
+
+| Path | What |
+|---|---|
+| `~/.obdmind/captures/` | scan results |
+| `~/.obdmind/profiles/` | your own and drafted profiles (override shipped ones with the same id) |
+| `~/.obdmind/plans/` | plans |
+| `~/.obdmind/audit.jsonl` | every change sent and every refused request |
+
+`OBDMIND_HOME` moves all of them; `OBDMIND_PROFILES` and `OBDMIND_DATA` add profile and
+manufacturer-data folders.

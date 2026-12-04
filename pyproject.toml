@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "obdmind"
+dynamic = ["version"]
+description = "Open-source vehicle diagnostics (generic and enhanced OBD) for people and AI agents: OBDLink MX / ELM327 and BMW ENET."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "profiles/LICENSE"]
+authors = [{ name = "David Lafreniere" }]
+requires-python = ">=3.10"
+dependencies = ["pyserial>=3.5", "PyYAML>=6.0"]
+keywords = ["obd", "obd2", "obdii", "uds", "kwp2000", "elm327", "obdlink", "doip", "bmw", "enet", "mcp", "diagnostics"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+    "Intended Audience :: Developers",
+]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2"]
+dev = ["pytest>=7", "jsonschema>=4.18"]
+
+[project.scripts]
+obdmind = "obdmind.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/OBDMind/OBDMind"
+
+[tool.hatch.version]
+path = "src/obdmind/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/obdmind"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"profiles" = "obdmind/_profiles"
+
+[tool.hatch.build.targets.sdist]
+exclude = ["private/", ".venv/", ".github/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
