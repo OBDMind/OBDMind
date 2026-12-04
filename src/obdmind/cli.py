@@ -92,13 +92,30 @@ def _params(items: List[str]) -> Dict[str, Any]:
     return out
 
 
-def _session(a: argparse.Namespace) -> Session:
-    if not a.link:
+def _ensure_link(a: argparse.Namespace) -> None:
+    """No --link and no OBDMIND_LINK: with a person at the keyboard, list the connected adapters
+    and ask; otherwise (scripts, AI tools, --json) stop with a hint."""
+    if a.link:
+        return
+    if not sys.stdin.isatty() or a.json:
         raise SystemExit("this command needs --link (e.g. --link mx:COM12, --link enet:auto, --link sim:demo)")
+    from .links import choose
+
+    print("looking for adapters ...", file=sys.stderr)
+    spec = choose.ask(choose.candidates())
+    if not spec:
+        raise SystemExit("no adapter chosen; nothing done")
+    a.link = spec
+    print(f"using {spec}  (skip this question next time: --link {spec}, or setx OBDMIND_LINK {spec})")
+
+
+def _session(a: argparse.Namespace) -> Session:
+    _ensure_link(a)
     return Session.open(a.link, a.profile, a.record, a.verbose)
 
 
 def _confirm_and_run(plan: Plan, a: argparse.Namespace) -> int:
+    _ensure_link(a)                     # pick the adapter before the plan is shown and confirmed
     print(plan.describe())
     if not plan.changes():
         print("This plan changes nothing.")
@@ -106,6 +123,12 @@ def _confirm_and_run(plan: Plan, a: argparse.Namespace) -> int:
         print("\nWARNING: this recipe has not been confirmed on a real vehicle of this type yet. The "
               "vehicle may refuse it (then nothing changes), or it may change the wrong value.")
     n = len(plan.changes())
+    if not sys.stdin.isatty():
+        # The answer must come from a person at the keyboard: an answer piped in by a script or an
+        # AI tool (echo yes | obdmind plan run) is refused, not only an empty one.
+        print("\nNot sent: 'plan run' needs a person at the keyboard. Run it yourself in a Command "
+              "Prompt or terminal window; answers piped in by a script or an AI tool are not accepted.")
+        return 1
     try:
         answer = input(f"\nSend {'this change' if n == 1 else f'these {n} changes'} to the vehicle? "
                        "Type yes: ").strip().lower()
@@ -134,6 +157,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="never contact the online VIN decoder (NHTSA vPIC); also OBDMIND_OFFLINE=1")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.add_argument("--verbose", action="store_true", help="show adapter traffic")
+    p.add_argument("--units", choices=["us", "metric"],
+                   help="units shown: us (miles, default) or metric (km); also OBDMIND_UNITS")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("ports", help="list serial ports (the MX is a Bluetooth COM port)")
@@ -212,6 +237,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     a = build_parser().parse_args(argv)
+    if a.units:
+        os.environ["OBDMIND_UNITS"] = a.units
     if a.offline:
         os.environ["OBDMIND_OFFLINE"] = "1"
     try:
@@ -330,15 +357,24 @@ def _dispatch(a: argparse.Namespace) -> int:
             print(f"  {e['did']:04X}  {e['name']}")
         return 0
 
-    with _session(a) as s:
+    from .ui.console import Status
+
+    _ensure_link(a)
+    st = Status(f"connecting to {a.link}", quiet=a.json)
+    say = None if a.json else st.say
+    with st, _session(a) as s:
         if a.cmd == "report":
-            view = s.read_view(a.scan, a.keep_vin, progress=None if a.json else (lambda m: print(m, flush=True)))
+            view = s.read_view(a.scan, a.keep_vin, progress=say)
+            st.done()
             return _finish_report(view, a)
         if a.cmd == "identify":
-            _print(s.identify(), a.json)
+            st.say("reading the VIN")
+            r = s.identify()
+            st.done()
+            _print(r, a.json)
         elif a.cmd == "scan":
-            r = s.scan_vehicle(a.make, a.deep, not a.no_write, a.keep_vin,
-                               progress=None if a.json else (lambda m: print(m, flush=True)))
+            r = s.scan_vehicle(a.make, a.deep, not a.no_write, a.keep_vin, progress=say)
+            st.done()
             if a.json:
                 _print({"files": r["files"], "capture": r["capture"]}, True)
             else:
@@ -350,23 +386,41 @@ def _dispatch(a: argparse.Namespace) -> int:
                     print("Next runs pick this profile from the VIN (obdmind dtc). To share it, see "
                           "profiles/README.md in the OBDMind repository; the capture file is what to send.")
         elif a.cmd == "modules":
-            _print(s.discover_modules(), a.json)
+            st.say("looking for modules")
+            r = s.discover_modules()
+            st.done()
+            _print(r, a.json)
         elif a.cmd == "ident":
-            _print(s.module_ident(a.module), a.json)
+            st.say(f"reading {a.module}")
+            r = s.module_ident(a.module)
+            st.done()
+            _print(r, a.json)
         elif a.cmd == "dtc":
             if not s.profile:
+                st.say("identifying the vehicle")
                 s.identify()
-            report = s.scan_dtcs(a.modules.split(",") if a.modules else None, not a.no_generic)
+            st.say(f"reading codes{f' with profile {s.profile.id}' if s.profile else ''}")
+            report = s.scan_dtcs(a.modules.split(",") if a.modules else None, not a.no_generic, progress=say)
+            st.done()
             _print(report, True) if a.json else _print_dtcs(report)
         elif a.cmd == "did":
-            _print(s.read_did(a.module, int(a.did, 16)), a.json)
+            r = s.read_did(a.module, int(a.did, 16))
+            st.done()
+            _print(r, a.json)
         elif a.cmd == "read":
-            _print(s.send_read_request(a.module, a.request), a.json)
+            r = s.send_read_request(a.module, a.request)
+            st.done()
+            _print(r, a.json)
         elif a.cmd == "service":
-            _print(s.service_status(), a.json)
+            st.say("reading service data")
+            r = s.service_status()
+            st.done()
+            _print(r, a.json)
         elif a.cmd == "catalog":
             for name in a.names.split(","):
+                st.say(f"reading catalogue {name.strip()} from {a.module}")
                 r = s.compare_catalog(a.module, name.strip())
+                st.done()
                 if a.json:
                     _print(r, True)
                     continue

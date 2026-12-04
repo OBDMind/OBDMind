@@ -27,6 +27,16 @@ above it works the same over any adapter.
   "response pending" (`7F xx 78`).
 - **Raw frames:** `request_frames` sends one frame and collects the answer frames on any IDs;
   GMLAN uses it because codes come back as unacknowledged frames on 0x5xx.
+- **Finding the bus:** the first generic OBD-II request is sent with `ATSPA6` (try CAN 11-bit
+  500 kbps first, else let the adapter search every protocol) and `01 00`, which every OBD-II
+  vehicle answers. `ATDPN` gives the protocol found and the adapter is then fixed to it. OBDMind
+  itself never tries another bus speed. On CAN 500 kbps everything works; on J1850, ISO 9141,
+  KWP2000 (K-line) and CAN 250 kbps only generic OBD-II is used and no module search is made.
+  Answers on the older buses are `<3 header bytes> <data> <checksum>` per line; multi-line code
+  and VIN answers are joined into the CAN form. `link.bus` reports what was found; the report
+  and `obdmind identify` show it.
+- **Bus errors:** `CAN ERROR`, `BUS ERROR`, `BUS BUSY` raise `BusError`; a scan stops at the
+  first one and sends nothing more.
 
 ## BMW ENET (`enet:`)
 
@@ -64,12 +74,13 @@ hex to answer hex, or to a list of raw frames (`"541: 81 B1 09 00 19 ..."`).
 | Range | Requests | Answers | Makes |
 |---|---|---|---|
 | standard | 0x700-0x7F7 | request + 8 | all |
-| GM | 0x240-0x27F | request + 0x400 | GM |
+| GM | 0x240-0x25F (GMLAN diagnostic requests) | request + 0x400 | GM |
 | Chrysler | 0x740-0x7BF | request - 0x280 | Chrysler, Jeep, Ram |
 | VW group | 0x700-0x795 | request + 0x6A | VW, Audi, Seat, Skoda |
 | 29-bit | 18DAxxF1 | 18DAF1xx | Honda, Hyundai/Kia, VW, PSA, MG, Tesla, Rivian |
 | BMW | logical 0x00-0xFF | 0x600 + address | BMW |
 
-Each address gets a TesterPresent; modules that ignore it are tried with a read. Addresses known
+Ranges are searched only on CAN at 500 kbps. Each address gets a TesterPresent; modules that
+ignore it are tried with a read. Addresses known
 from profiles of the make are always tried, and modules seen on this car before get a longer,
 repeated try.

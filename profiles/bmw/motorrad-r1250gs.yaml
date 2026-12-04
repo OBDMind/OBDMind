@@ -3,10 +3,11 @@
 # (0x130) and answers no diagnostic request on CAN or K-line: diagnostics run over ENET
 # (pins 3/11/12/13 + activation pin 8, HSFZ on TCP 6801).
 #
-# NOTHING BELOW IS CONFIRMED ON A BIKE YET. Addresses and identifiers come from public
-# documentation of BMW Motorrad engine computers of this generation (BMS-MP family) and are
-# expected to change once the first ENET scan is in. Run first:
-#   obdmind --link enet:auto --profile bmw-motorrad-r1250gs modules
+# First ENET scan on a 2024 R 1250 GS Adventure (K51), 2026-12-04: the gateway announces itself
+# as HSFZ diagnostic address 60; seven modules answered TesterPresent (3E 00) and UDS code reads
+# (19 02), listed below. Only the engine is named so far; the others are listed by address
+# until their identification is decoded (the standard 22 F18x reads return almost nothing).
+# The service-reminder identifiers below are still from documentation, not confirmed:
 #   obdmind --link enet:auto --profile bmw-motorrad-r1250gs service status
 id: bmw-motorrad-r1250gs
 name: BMW R 1250 GS / GSA (2019-2024)
@@ -17,24 +18,50 @@ match:
   wmi: [WB1]                 # BMW Motorrad
 scan: {scheme: bmw, from: 0x00, to: 0xFF}
 modules:
-  - {name: engine, address: "bmw:12", protocol: uds, verified: false, description: engine computer (BMS-MP family assumed)}
+  - {name: engine, address: "bmw:12", protocol: uds, verified: true, description: "engine computer (answers the VIN, 22 F190)"}
+  - {name: module-29, address: "bmw:29", protocol: uds, verified: true}
+  - {name: module-39, address: "bmw:39", protocol: uds, verified: true}
+  - {name: module-40, address: "bmw:40", protocol: uds, verified: true}
+  - {name: gateway, address: "bmw:60", protocol: uds, verified: true, description: "the HSFZ gateway (announces DIAGADR60), most likely the TFT instrument cluster: holds the service date and the signed distance the dashboard shows"}
+  - {name: module-61, address: "bmw:61", protocol: uds, verified: true}
+  - {name: module-72, address: "bmw:72", protocol: uds, verified: true}
 service:
+  # Two copies of the service data, both read on a 2024 R 1250 GS Adventure on 2026-12-04:
+  #   engine 0x12: date E12C and distance E12D (unsigned: stays 0 once overdue). Its documentation
+  #     (BMS-MP, data set K50_K51 USA, 82 of 108 identifiers answer) describes writing E12D as
+  #     "setting the distance interval until the next service display".
+  #   gateway 0x60: date E12C and distance E12D, signed (E7 B5 = -6219 km = -3864 mi overdue),
+  #     the value the dashboard shows.
   status:
-    - {name: next service date,     module: engine, did: E12C, type: date_dmy, verified: false}
-    - {name: distance to service,   module: engine, did: E12D, type: u16, unit: km, verified: false}
-    - {name: odometer,              module: engine, did: E119, type: s32, unit: km, verified: false}
+    - {name: next service date,     module: gateway, did: E12C, type: date_dmy, verified: true}   # matched the dashboard 2026-12-04
+    - {name: distance to service,   module: gateway, did: E12D, type: s16, unit: km, verified: true}   # the dashboard's value, written and confirmed 2026-12-04
+    - {name: odometer,              module: engine, did: E119, type: s32, unit: km, verified: true}   # matched the dashboard 2026-12-04
+    - {name: engine service date,   module: engine, did: E12C, type: date_dmy, verified: true}
+    - {name: engine distance to service, module: engine, did: E12D, type: u16, unit: km, verified: true}
   reset:
-    verified: false
+    verified: true
     notes: >
-      Writes the next service date and distance the way the documentation describes. Not yet
-      tried on a bike: the module may refuse without an extended session or security access,
-      in which case nothing changes.
+      Worked on a 2024 R 1250 GS Adventure on 2026-12-04: the dashboard's "Service due" went out.
+      Both copies are written, because the dashboard module (gateway 0x60) does not take the
+      engine's values by itself. The dashboard module accepts only round distances: 10,000 km
+      worked, 9,656 km was refused ("request out of range"), so a distance in miles is rounded to
+      whole 1,000 km (6,000 mi, BMW's US interval, becomes 10,000 km). If a step is refused, the
+      plan stops there and nothing after it is sent.
     params:
       date: next service date, YYYY-MM-DD (usually one year from today)
-      km: distance to the next service in km (e.g. 10000)
+      km: distance to the next service in km, a whole 1,000 (e.g. 10000)
     steps:
-      - {module: engine, request: "22 E1 2C", description: read the current service date (before)}
-      - {module: engine, request: "2E E1 2C {date:date_dmy}", description: write next service date}
-      - {module: engine, request: "2E E1 2D {km:u16}", description: write distance to next service}
-      - {module: engine, request: "22 E1 2C", description: read back the service date}
-      - {module: engine, request: "22 E1 2D", description: read back the distance}
+      - {module: engine,  request: "22 E1 2C", description: read the engine's service date (before)}
+      - {module: gateway, request: "22 E1 2D", description: read the dashboard's distance (before)}
+      - {module: engine,  request: "10 03", description: open the engine's extended diagnostic session (needed for writes)}
+      - {module: engine,  request: "2E E1 2C {date:date_dmy}", description: write the engine's next service date}
+      - {module: engine,  request: "2E E1 2D {km:u16}", description: write the engine's distance to the next service}
+      - {module: engine,  request: "10 01", description: engine back to the default session}
+      - {module: gateway, request: "10 03", description: open the dashboard module's extended diagnostic session}
+      - {module: gateway, request: "2E E1 2C {date:date_dmy}", description: write the dashboard's next service date}
+      - {module: gateway, request: "2E E1 2D {km:u16}", description: write the dashboard's distance to the next service}
+      - {module: gateway, request: "10 01", description: dashboard module back to the default session}
+      - {module: engine,  request: "22 E1 2C", description: read back the engine's service date}
+      - {module: engine,  request: "22 E1 2D", description: read back the engine's distance}
+      - {module: gateway, request: "22 E1 2C", description: read back the dashboard's service date}
+      - {module: gateway, request: "22 E1 2D", description: read back the dashboard's distance}

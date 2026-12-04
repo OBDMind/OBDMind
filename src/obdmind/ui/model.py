@@ -40,6 +40,7 @@ class ReadView:
     profile: str = ""             # profile id, or "" for a scan without one
     method: str = ""              # "code read (profile)" or "scan (no profile)"
     link: str = ""
+    bus: str = ""                 # "ISO 15765-4 CAN 11-bit 500 kbps", "SAE J1850 VPW (10.4 kbaud)", ...
     time: str = ""                # ISO time of the read
     duration_s: Optional[float] = None
     modules: List[ModuleView] = dataclasses.field(default_factory=list)
@@ -74,12 +75,14 @@ def _mask(vin: Optional[str], keep_vin: bool) -> str:
 
 def from_dtc_report(report: Dict[str, Any], identity: Optional[Dict[str, Any]] = None,
                     profile_id: str = "", profile_name: str = "", link: str = "",
-                    duration_s: Optional[float] = None, keep_vin: bool = False) -> ReadView:
+                    duration_s: Optional[float] = None, keep_vin: bool = False,
+                    bus: str = "") -> ReadView:
     """From features.scan_dtcs() (obdmind dtc) plus features.identify()."""
     ident = identity or {}
     view = ReadView(title=ident.get("description") or profile_name or "Vehicle",
                     vin=_mask(ident.get("vin"), keep_vin), profile=profile_id,
                     method="code read (profile)", link=link or ident.get("link", ""),
+                    bus=bus or ident.get("bus", ""),
                     time=report.get("time") or _now(), duration_s=duration_s)
     for name, r in (report.get("modules") or {}).items():
         r = r or {}
@@ -123,8 +126,15 @@ def from_capture(cap: Dict[str, Any], keep_vin: bool = False) -> ReadView:
     make = str(v.get("make") or "")
     view = ReadView(title=_title(v),
                     vin=_mask(v.get("vin"), keep_vin), profile="", method="scan (no profile)",
-                    link=str(cap.get("link", "")), time=cap.get("time") or _now(),
-                    duration_s=cap.get("duration_s"))
+                    link=str(cap.get("link", "")), bus=str((cap.get("bus") or {}).get("name", "")),
+                    time=cap.get("time") or _now(), duration_s=cap.get("duration_s"))
+    probe = cap.get("probe") or {}
+    if probe.get("skipped"):
+        view.notes.append(f"Older vehicle bus ({view.bus}): only the engine and emissions codes (generic "
+                          "OBD-II) can be read on it; other modules were not searched for.")
+    if probe.get("stopped"):
+        view.notes.append(f"The read was stopped early: the adapter reported errors on the vehicle bus "
+                          f"({probe['stopped']}). Nothing more was sent.")
     g = cap.get("generic") or {}
     if "dtcs" in g or "dtcs_error" in g:
         view.modules.append(ModuleView("generic OBD-II", "obd", answered="dtcs" in g,

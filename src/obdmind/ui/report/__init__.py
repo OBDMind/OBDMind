@@ -66,6 +66,7 @@ def render(view: ReadView) -> str:
         view.vin and f"VIN {_e(view.vin)}",
         f"profile {_e(view.profile)}" if view.profile else _e(view.method),
         view.link and f"adapter {_e(view.link)}",
+        view.bus and f"bus {_e(view.bus)}",
         view.time and f"read {_e(_when(view.time))}",
         view.duration_s is not None and f"{view.duration_s:.0f} s",
     ) if x]

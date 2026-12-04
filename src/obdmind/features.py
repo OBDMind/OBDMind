@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import datetime
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import codec
+from . import codec, units
 from . import codes as codesmod
 from .errors import LinkError, NegativeResponse, NoResponse, ObdMindError, ProfileError
 from .links.base import Address, Link
@@ -49,7 +49,13 @@ def identify(link: Link, profile: Optional[Profile] = None, online: Optional[boo
                 break
             except ObdMindError:
                 continue
+    if not vin and getattr(link, "announced_vin", None):
+        vin = link.announced_vin
+        out["vin_source"] = "announced by the vehicle (ENET)"
     out["vin"] = vin
+    bus = getattr(link, "bus", None)
+    if bus:
+        out["bus"] = bus["name"]
     if vin:
         from . import profiles
         from . import vin as vinmod
@@ -169,10 +175,13 @@ OBD_QUIET_S = 10.0
 
 
 def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[List[str]] = None,
-              generic: bool = True, obd_sent_at: Optional[float] = None) -> Dict[str, Any]:
+              generic: bool = True, obd_sent_at: Optional[float] = None,
+              progress: Optional[Callable[[str], None]] = None) -> Dict[str, Any]:
     """Read trouble codes from every profile module and the emissions ECUs (generic OBD-II).
     obd_sent_at: time.monotonic() of a generic OBD request just made (e.g. the VIN read)."""
     import time
+
+    say = progress or (lambda s: None)
 
     report: Dict[str, Any] = {"time": datetime.datetime.now().isoformat(timespec="seconds"), "modules": {}}
     make = profile.make if profile else ""
@@ -180,12 +189,15 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
     if do_generic:
         report["modules"]["generic OBD-II"] = None          # keeps it first in the report
     todo = [m for m in (profile.modules if profile else []) if not modules or m.name in modules]
-    for m in todo:
+    for i, m in enumerate(todo, 1):
         if m.address.scheme not in link.schemes:
             report["modules"][m.name] = {"ok": False, "error": f"not reachable over {link.name}"}
         else:
+            say(f"  {m.name}")
             report["modules"][m.name] = _module_dtcs(link, m, make)
+        say(f"  ... {i}/{len(todo)}")
     if do_generic:
+        say("  generic OBD-II")
         try:
             codes = Obd2(link).read_dtcs()
             codesmod.annotate(codes, make)
@@ -197,8 +209,10 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
     if silent and obd_sent_at is not None:
         wait = OBD_QUIET_S - (time.monotonic() - obd_sent_at)
         if wait > 0:
+            say(f"waiting {wait:.0f} s for {len(silent)} module(s) that went quiet after the OBD-II request")
             time.sleep(wait)
     for m in silent:
+        say(f"  retrying {m.name}")
         r = _module_dtcs(link, m, make)
         if r.get("ok"):
             r["retried"] = True
@@ -244,10 +258,12 @@ def service_status(link: Link, profile: Profile) -> Dict[str, Any]:
         name = it["name"]
         try:
             raw = Uds(link, m.address).read_did(it["did"])
-            out[name] = {"value": codec.decode(it.get("type", "hex"), raw, it.get("mul", 1),
-                                               it.get("div", 1), it.get("add", 0)),
-                         "unit": it.get("unit", ""), "raw": raw.hex(" ").upper(),
+            stored = codec.decode(it.get("type", "hex"), raw, it.get("mul", 1), it.get("div", 1), it.get("add", 0))
+            value, unit = units.show(stored, it.get("unit", ""))
+            out[name] = {"value": value, "unit": unit, "raw": raw.hex(" ").upper(),
                          "verified": bool(it.get("verified", False))}
+            if unit != it.get("unit", ""):
+                out[name]["stored"] = f"{stored} {it.get('unit', '')}"     # what the vehicle keeps
         except (ObdMindError, ValueError) as exc:
             out[name] = {"error": str(exc)}
     return out
@@ -255,13 +271,14 @@ def service_status(link: Link, profile: Profile) -> Dict[str, Any]:
 
 def service_reset_params(profile: Profile) -> Dict[str, str]:
     reset = profile.service.get("reset") or {}
-    return dict(reset.get("params") or {})
+    return units.param_help(dict(reset.get("params") or {}))
 
 
 def plan_service_reset(profile: Profile, params: Dict[str, Any]) -> Plan:
     reset = profile.service.get("reset")
     if not reset:
         raise ProfileError(f"profile {profile.id} has no service-reset recipe yet")
+    params = units.distance_params(params)
     missing = [k for k in (reset.get("params") or {}) if k not in params]
     if missing:
         raise ProfileError(f"missing parameters: {', '.join(missing)} "

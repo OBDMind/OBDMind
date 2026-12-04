@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from . import __version__, paths, profiles
-from .errors import LinkError, NegativeResponse, NoResponse, ObdMindError
+from .errors import BusError, LinkError, NegativeResponse, NoResponse, ObdMindError
 from . import codes as codesmod
 from .features import read_module_dtcs
 from .links.base import Address, Link
@@ -90,7 +90,9 @@ class Range:
 
 STANDARD = Range("11-bit 7xx (answer +8)", 0x700, 0x7F7, 8, tuple([0x7DF] + list(range(0x7E8, 0x7F0))))
 BITS29 = Range("29-bit 18DAxxF1", 0x00, 0xFF, 0, (0xF1,), bits29=True)
-GM_USDT = Range("GM 2xx (answer +0x400)", 0x240, 0x27F, 0x400)
+# GMLAN diagnostic request IDs only (0x241-0x25F; 0x240 kept for gateways): the IDs above can carry
+# normal traffic, where a probe frame could be taken for real data.
+GM_USDT = Range("GM 24x-25x (answer +0x400)", 0x240, 0x25F, 0x400)
 CHRYSLER = Range("Chrysler 7xx (answer -0x280)", 0x740, 0x7BF, -0x280)
 VW = Range("VW group 7xx (answer +0x6A)", 0x700, 0x795, 0x6A, (0x7DF,))
 BMW_SKIP = {0xDF, 0xEF, 0xF0, 0xF1, 0xF4}   # functional addresses and the tester itself
@@ -342,7 +344,12 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
                 continue
             generic.setdefault("info", {})[f"09 {pid:02X} {name}"] = {
                 k: _show(v[3:] if len(v) > 3 else v) for k, v in answers.items() if v[:1] == bytes([0x49])}
-    obd29 = any(k.startswith("can:18") for k in generic.get("supported_pids") or {})
+    bus = getattr(link, "bus", None)
+    cap["bus"] = bus
+    if bus:
+        say(f"vehicle bus: {bus['name']}")
+    obd29 = (any(k.startswith("can:18") for k in generic.get("supported_pids") or {})
+             or bool(bus and bus.get("protocol") in ("7", "9")))
     if obd29:
         generic["can_ids"] = "29-bit"
     make = make or make_from_vin(vin)
@@ -382,10 +389,19 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
             if n not in BMW_SKIP and a.key() not in seen:
                 seen.add(a.key())
                 addrs.append(a)
-    cap["probe"] = {"request": "3E 00", "timeout_s": timeout, "known_addresses": len(known),
-                    "ranges": [r.name for r in ranges], "addresses_tried": len(addrs)}
-    say(f"probing {len(addrs)} addresses ({', '.join(r.name for r in ranges)}"
-        f"{f', plus {len(known)} known from {anym.id}' if anym else ''})")
+    if bus and not bus.get("can500"):
+        # Older buses (J1850, K-line) and CAN 250 kbps: generic OBD-II only. Probing addresses
+        # meant for CAN 500 kbps would be pointless there, or put frames on a bus at a wrong speed.
+        addrs = []
+        cap["probe"] = {"request": "3E 00", "addresses_tried": 0, "ranges": [],
+                        "skipped": f"no module search on {bus['name']}: engine and emissions codes only"}
+        say(f"{bus['name']}: engine and emissions codes only (no module search on this bus)")
+    else:
+        cap["probe"] = {"request": "3E 00", "timeout_s": timeout, "known_addresses": len(known),
+                        "ranges": [r.name for r in ranges], "addresses_tried": len(addrs)}
+    if addrs:
+        say(f"probing {len(addrs)} addresses ({', '.join(r.name for r in ranges)}"
+            f"{f', plus {len(known)} known from {anym.id}' if anym else ''})")
 
     found: List[Tuple[Address, str]] = []
     errors = 0
@@ -401,6 +417,11 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
                 if ans is None:
                     cap.setdefault("missing_since_last_time", []).append(a.key())
             errors = 0
+        except BusError as exc:    # errors on the vehicle bus: send nothing more
+            cap["probe"]["stopped"] = str(exc)
+            say(f"scan stopped: the adapter reported errors on the vehicle bus ({exc}); nothing more is sent")
+            found = []
+            break
         except LinkError as exc:   # adapter trouble, not "nobody there"
             errors += 1
             cap.setdefault("probe_errors", []).append(f"{a.key()}: {exc}")
@@ -437,6 +458,12 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
                 entry["dtc_error"] = f"NRC 0x{exc.nrc:02X} {exc.name}"
                 if exc.nrc == 0x11:
                     entry["dtc_error"] = "code reads not supported (tried UDS 19, KWP 18, GMLAN A9)"
+            except BusError as exc:            # errors on the vehicle bus: send nothing more
+                entry["dtc_error"] = str(exc)
+                mods.append(entry)
+                cap.setdefault("probe", {})["stopped"] = str(exc)
+                say(f"stopped: the adapter reported errors on the vehicle bus ({exc}); nothing more is sent")
+                break
             except ObdMindError as exc:
                 entry["dtc_error"] = str(exc)
         mods.append(entry)
@@ -547,7 +574,12 @@ def summary_lines(cap: Dict[str, Any]) -> List[str]:
             lines.append(f"  {ecu}: MIL {'ON' if st['mil_on'] else 'off'}, {st['dtc_count']} emissions code(s)")
     for d in g.get("dtcs") or []:
         lines.append(f"  generic {d.get('module')}: {d.get('code')} ({d.get('source')}) {d.get('description', '')}".rstrip())
-    lines.append(f"Modules found: {len(cap['modules'])} of {cap['probe']['addresses_tried']} addresses tried")
+    if cap.get("bus"):
+        lines.append(f"  bus: {cap['bus'].get('name')}")
+    probe = cap.get("probe") or {}
+    if probe.get("skipped") or probe.get("stopped"):
+        lines.append(f"Module search: {probe.get('skipped') or 'stopped: ' + probe['stopped']}")
+    lines.append(f"Modules found: {len(cap['modules'])} of {probe.get('addresses_tried', 0)} addresses tried")
     for m in cap["modules"]:
         ident = next((x["text"] for k, x in m["ident"].items() if x.get("text") and "VIN" not in k), "")
         codes = m.get("dtcs")

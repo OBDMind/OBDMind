@@ -2,7 +2,7 @@
 
     s = Session.open("mx:COM12", profile="bmw-z4-e89")
     s.identify(); s.scan_dtcs(); s.read_did("dme", 0xF190)
-    plan = s.plan_service_reset({"date": "2027-06-01", "km": 10000})   # a file, not sent
+    plan = s.plan_service_reset({"date": "2027-06-01", "mi": 6000})   # a file, not sent
 
 Every request goes through the safety gate (safety.GuardedLink) and the audit log.
 """
@@ -98,9 +98,12 @@ class Session:
         ident = self.identify()
         if self.profile and not scan:
             say(f"reading codes with profile {self.profile.id}")
-            report = self.scan_dtcs()
+            report = self.scan_dtcs(progress=progress)
+            bus = (self.link.bus or {}).get("name", "")
+            saved = self._save_read_capture(ident, report, bus, keep_vin)
+            say(f"capture: {saved}")
             return model.from_dtc_report(report, ident, self.profile.id, self.profile.name, self.link.name,
-                                         round(time.monotonic() - t0, 1), keep_vin)
+                                         round(time.monotonic() - t0, 1), keep_vin, bus)
         if not scan and ident.get("matching_profiles"):
             say(f"several profiles match ({', '.join(ident['matching_profiles'][:4])}): scanning instead")
         r = self.scan_vehicle(keep_vin=keep_vin, progress=progress)
@@ -108,6 +111,30 @@ class Session:
         if ident.get("description") and view.title.endswith("vehicle"):
             view.title = ident["description"]
         return view
+
+    def _save_read_capture(self, ident: Dict[str, Any], report: Dict[str, Any], bus: str,
+                           keep_vin: bool) -> str:
+        """Keep what a profile read saw (identification and every module's answers) in
+        ~/.obdmind/captures, like a scan does, so later reads can be compared. VIN hidden unless
+        keep_vin."""
+        import json
+        import time
+
+        from . import discovery, paths
+
+        cap: Dict[str, Any] = {"kind": "profile-read", "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                               "profile": self.profile.id if self.profile else None, "link": self.link.name,
+                               "bus": bus, "vehicle": json.loads(json.dumps(ident, default=str)),
+                               "codes": json.loads(json.dumps(report, default=str))}
+        text = json.dumps(cap, indent=2, ensure_ascii=False)
+        vin = cap["vehicle"].get("vin") or ""
+        if vin and not keep_vin:
+            text = text.replace(vin, discovery.mask_vin(vin) or "")
+        cdir = paths.home() / "captures"
+        cdir.mkdir(parents=True, exist_ok=True)
+        path = cdir / f"{cap['profile'] or 'vehicle'}-read-{time.strftime('%Y%m%dT%H%M%S')}.json"
+        path.write_text(text, encoding="utf-8")
+        return str(path)
 
     def discover_modules(self) -> List[str]:
         scan = self._need_profile().scan
@@ -120,8 +147,10 @@ class Session:
         prof = self._need_profile()
         return features.module_ident(self.link, prof.module(module))
 
-    def scan_dtcs(self, modules: Optional[List[str]] = None, generic: bool = True) -> Dict[str, Any]:
-        return features.scan_dtcs(self.link, self.profile, modules, generic, getattr(self, "_obd_at", None))
+    def scan_dtcs(self, modules: Optional[List[str]] = None, generic: bool = True,
+                  progress: Any = None) -> Dict[str, Any]:
+        return features.scan_dtcs(self.link, self.profile, modules, generic, getattr(self, "_obd_at", None),
+                                  progress)
 
     def read_did(self, module: str, did: int) -> Dict[str, Any]:
         raw = Uds(self.link, self._addr(module)).read_did(did)

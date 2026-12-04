@@ -33,8 +33,11 @@ Plan 834d6d38: Clear trouble codes
 
 1. **Make:** `obdmind clear`, `obdmind service plan`, or an AI agent through MCP. Nothing is sent.
 2. **Review and run:** `obdmind plan run` shows the plan and asks
-   *"Send this change to the vehicle? Type yes"*. Only `yes` sends it. Without a keyboard (stdin
-   closed, as when a tool starts the command) the answer is empty and nothing is sent.
+   *"Send this change to the vehicle? Type yes"*. Only `yes` sends it, and only when it is typed
+   in an interactive window: if the input is not a terminal (piped in by a script or an AI tool,
+   e.g. `echo yes | obdmind plan run`, or closed) nothing is sent. This raises the bar; a program
+   that fakes a terminal could still get past it, which is why the MCP server has no tool that runs
+   plans at all.
 3. **Record:** the plan is saved with who approved it and when.
 
 Plans from recipes not yet confirmed on a real vehicle carry a warning above the prompt. Recipes
@@ -54,9 +57,18 @@ answer, and every refused request.
 ## AI agents
 
 The MCP server offers read tools and plan-making tools, and no tool that runs a plan. An agent
-can prepare a change; a person runs it. The prompt can still be fed `yes` by any program that has
-a shell: it guards against accidents, not against a tool set on getting around it. Give agents
-the MCP server, not a shell, when they work with a real vehicle.
+can prepare a change; a person runs it. `plan run` refuses a `yes` that does not come from an
+interactive terminal, so a script or an agent with a shell cannot pipe one in; a program that
+fakes a terminal could still get past it. Give agents the MCP server, not a shell, when they work
+with a real vehicle.
+
+## Not disturbing the vehicle's own traffic
+
+A scan tool that guesses the bus speed can put frames on a CAN bus at the wrong speed; modules
+then log communication faults (U-codes), and some light the check-engine lamp. OBDMind lets the
+adapter find the bus (it tries the common CAN 500 kbps first) and never tries speeds of its own.
+The address search runs only on a CAN 500 kbps bus, keeps to the identifier ranges vehicles use
+for diagnostics, and stops at the first bus error the adapter reports.
 
 ## Practical advice
 
