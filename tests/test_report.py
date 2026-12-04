@@ -1,3 +1,5 @@
+import pathlib
+
 from obdmind.api import Session
 from obdmind.cli import main
 from obdmind.ui import model
@@ -69,3 +71,32 @@ def test_status_line_bar_and_plain_mode():
     quiet = io.StringIO()
     Status(stream=quiet, quiet=True).say("anything")
     assert quiet.getvalue() == ""
+
+
+def test_report_on_an_older_bus_shows_the_bus_and_generic_codes_only():
+    from obdmind.api import Session
+    from obdmind.links.elm import ElmLink
+    from obdmind.ui.report import render
+    from test_elm import FakeVpwMx
+
+    fake = FakeVpwMx()
+    with Session(ElmLink(fake)) as s:
+        view = s.read_view(scan=True)
+    assert view.bus == "SAE J1850 VPW (10.4 kbaud)"
+    assert [m.name for m in view.modules] == ["generic OBD-II"]
+    assert [c.code for c in view.modules[0].codes] == ["P0133", "P0171"]
+    assert any("Older vehicle bus" in n for n in view.notes)
+    assert not any(c.startswith("3E") for c in fake.sent)          # no module search was sent
+    assert "bus SAE J1850 VPW (10.4 kbaud)" in render(view)
+
+
+def test_profile_read_saves_a_capture_without_the_vin(obdmind_home):
+    with Session.open("sim:motorrad-demo", profile="bmw-motorrad-r1250gs") as s:
+        msgs = []
+        s.read_view(progress=msgs.append)
+    saved = [m for m in msgs if m.startswith("capture: ")]
+    assert len(saved) == 1
+    path = pathlib.Path(saved[0][len("capture: "):])
+    text = path.read_text(encoding="utf-8")
+    assert path.parent == obdmind_home / "captures" and '"kind": "profile-read"' in text
+    assert "WB10J0000RZ000001" not in text and "codes" in text

@@ -12,7 +12,9 @@ optional online VIN decoder, see `--offline`).
 
 Nothing needs choosing in advance: the vehicle is identified from its VIN, a matching profile is
 used when there is exactly one, and otherwise every address the make uses is scanned (slower,
-and it also writes a capture and a draft profile, like `obdmind scan`).
+and it also writes a capture and a draft profile, like `obdmind scan`). A read with a profile
+saves a capture too (`~/.obdmind/captures/<profile>-read-<time>.json`, VIN hidden), so a later
+read can be compared with it.
 
 | Option | |
 |---|---|
@@ -25,8 +27,10 @@ and it also writes a capture and a draft profile, like `obdmind scan`).
 Making the report only reads; it never changes the vehicle. Each report is a dated file: keep
 them to compare before and after a repair.
 
-Limits today: the vehicle must use CAN at 500 kbps (all US vehicles from model year 2008, most
-others from about 2008). Older K-line / J1850 vehicles are not read yet.
+The report names the vehicle bus the adapter found. On CAN at 500 kbps (US vehicles from model
+year 2008, most others from about then) it lists every module; on the older buses (J1850,
+K-line) and on CAN at 250 kbps it lists the engine and emissions codes only (generic OBD-II), and
+says so in a note.
 
 ## Code layout: adding another UI
 

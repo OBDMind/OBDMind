@@ -8,6 +8,7 @@ def obdmind_home(tmp_path, monkeypatch):
     monkeypatch.setenv("OBDMIND_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("OBDMIND_OFFLINE", "1")
     monkeypatch.setenv("OBDMIND_REPORTS", str(tmp_path / "home" / "reports"))   # not the repo's reports/
+    monkeypatch.setenv("OBDMIND_UNITS", "metric")    # tests check stored values; test_units covers US
     from obdmind import codes
 
     codes.reload()                       # code tables are cached per make

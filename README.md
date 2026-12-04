@@ -88,15 +88,31 @@ Terminal's default) type `.\obdmind` instead. Linux and macOS: see
    (or "n/a" if not known yet) and whether it is active now or only stored. The file stays in
    `reports/`.
 
-Tip: save the adapter in the `OBDMIND_LINK` environment variable and every command works without
-`--link` (e.g. just `obdmind report`). In the Command Prompt:
+Tip: leave out `--link` (just `obdmind report`) and OBDMind lists the adapters it finds (an
+OBDLink paired over Bluetooth, a BMW ENET cable with a vehicle on it, other COM ports) and asks
+which one to use:
+
+```
+Which adapter?
+  1. BMW ENET cable: vehicle at 169.254.241.220 (HSFZ, VIN ...xxxxxx)
+  2. COM12: OBDLink (OBD Solutions) adapter over Bluetooth
+  3. simulated demo car (no adapter needed)
+Number:
+```
+
+If you always use the same adapter, save it in the `OBDMIND_LINK` environment variable and the
+question is skipped. In the Command Prompt:
 
 ```
 setx OBDMIND_LINK mx:COM12
 ```
 
 Then close the Command Prompt and open a new one: `setx` saves it for good, but only new windows
-see it. (`set OBDMIND_LINK=mx:COM12` instead lasts until this window closes.)
+see it. (`set OBDMIND_LINK=mx:COM12` instead lasts until this window closes.) To get the question
+back, e.g. when you switch between adapters, clear it: `setx OBDMIND_LINK ""`.
+
+Distances are shown in miles. For kilometres, add `--units metric` to a command, or save it the
+same way: `setx OBDMIND_UNITS metric`.
 
 ### Clear trouble codes
 
@@ -147,29 +163,63 @@ See [docs/commands.md](docs/commands.md) for the rest.
 
 ### With an AI assistant
 
-An AI assistant such as Claude talks to OBDMind through its MCP server, an optional part. Add
-it, then tell the assistant where OBDMind is (replace `C:\OBDMind` with your OBDMind folder):
+OBDMind does not need AI, but an assistant is good at explaining codes and what to check first.
+There are two ways to use one.
 
-```
-install mcp                                  # in the OBDMind folder: adds the MCP server
-                                             # (programmers: pip install -e ".[mcp]")
+#### Without MCP: you run OBDMind, the assistant explains
 
-claude mcp add obdmind -- C:\OBDMind\.venv\Scripts\obdmind.exe mcp      # Claude Code
-```
+Nothing to set up; works with any AI chat (Claude, ChatGPT, Gemini, ...).
 
-Claude Desktop: add to its config file (Settings, Developer, Edit Config):
-`{"mcpServers": {"obdmind": {"command": "C:\\OBDMind\\.venv\\Scripts\\obdmind.exe", "args": ["mcp"]}}}`
+1. Read the car as usual: `obdmind --link mx:COM12 report`.
+2. Give the assistant the results: copy the codes from the report page into the chat, or attach
+   the report file from `reports/`.
+3. Ask, for example: *"My car (year, make, model) shows these trouble codes. What do they mean,
+   and what should I check first?"*
 
-Then ask, for example: *"connect to mx:COM12, scan every module and explain the codes"*.
+An assistant that can run commands on your PC (Claude Code, for one) can also run the reading
+commands itself and read their output: `obdmind --link mx:COM12 --json dtc`.
+
+#### With MCP: the assistant uses OBDMind itself
+
+The assistant connects to the car, reads and explains the codes, and can prepare a clear plan
+for you to run. MCP (Model Context Protocol) is the standard way AI apps use outside programs;
+OBDMind's MCP server is an optional part. The AI app chooses and runs the model: OBDMind works
+with any app that supports local (stdio) MCP servers.
+
+1. **Add the MCP server** (once), in a Command Prompt in the OBDMind folder:
+   ```
+   install mcp                        # programmers: pip install -e ".[mcp]"
+   ```
+2. **Tell the AI app where OBDMind is.** Replace `C:\OBDMind` with your OBDMind folder:
+   ```
+   claude mcp add -s user obdmind -- C:\OBDMind\.venv\Scripts\obdmind.exe mcp     # Claude Code
+   ```
+   Claude Desktop: add to its config file (Settings, Developer, Edit Config):
+   `{"mcpServers": {"obdmind": {"command": "C:\\OBDMind\\.venv\\Scripts\\obdmind.exe", "args": ["mcp"]}}}`
+   (JSON needs each `\` doubled).
+   Other apps: the same command (`...\.venv\Scripts\obdmind.exe`) and argument (`mcp`) in their
+   MCP settings.
+3. **Start a new session** in the AI app and ask, for example: *"use obdmind to connect to
+   sim:demo, read all trouble codes and explain them"* (no car needed), or with the adapter
+   plugged in: *"connect to mx:COM12 and read all trouble codes"*.
+
+Only one program can use the adapter at a time: close any `obdmind` command in a Command Prompt
+first. Clearing codes stays with you: the assistant can make the plan, you run
+`obdmind --link mx:COM12 plan run` and type `yes`.
 
 ## Questions and answers
 
 **Which vehicles work?**
-Any vehicle whose diagnostics use CAN at 500 kbps (ISO 15765-4, 11-bit or 29-bit identifiers):
-in the US nearly every car and light truck from model year 2008, in Europe most from about the
-same time. The OBDLink MX also speaks the older OBD-II protocols (SAE J1850 PWM and VPW, ISO 9141-2,
-ISO 14230 KWP2000 on K-line, CAN at 250 kbps); OBDMind does not use them yet, so most vehicles
-before 2008 are not supported. Motorcycles (BMW Motorrad) and the BMW ENET cable are in progress.
+Any OBD-II vehicle the OBDLink MX can talk to. The adapter finds the vehicle's bus itself, and
+the report shows which one it found:
+- **CAN at 500 kbps** (ISO 15765-4, 11-bit or 29-bit identifiers; in the US nearly every car and
+  light truck from model year 2008, in Europe most from about the same time): trouble codes in
+  every module.
+- **Older buses** (SAE J1850 PWM and VPW, ISO 9141-2, ISO 14230 KWP2000 on K-line) and CAN at
+  250 kbps: the engine and emissions codes (generic OBD-II). Other modules on these buses are not
+  reached yet.
+
+Motorcycles (BMW Motorrad) and the BMW ENET cable are in progress.
 
 **Which adapter do I need?**
 The OBDLink MX (Bluetooth) is the one tested. Other ELM327 or STN adapters may work

@@ -57,6 +57,8 @@ python -m venv .venv
 - **Every request passes `GuardedLink`.** Read services (`safety.READ_SERVICES`) go through;
   anything else only as an exact step of a running, approved plan.
 - **UIs show a `ReadView`** (`ui/model.py`) from `Session.read_view()` and never touch protocols.
+- **Profiles and vehicles stay metric.** `units.py` converts only what people see (US by default,
+  `OBDMIND_UNITS=metric`) and turns a typed `mi=` distance into `km` before a plan is built.
 
 Full source map: [Architecture](architecture.md).
 

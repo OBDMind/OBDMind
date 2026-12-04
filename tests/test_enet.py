@@ -51,6 +51,9 @@ class FakeGateway(threading.Thread):
                     p = self.recv_exact(c, length)
                     c.sendall(struct.pack(">IH", length, 0x0002) + p)          # ack echo
                     src, dst, req = p[0], p[1], p[2:]
+                    if dst == 0x00:                                            # as a BMW R 1250 GS
+                        c.sendall(struct.pack(">IH", 2, 0x0043) + bytes([src, dst]))  # does: no such target
+                        continue
                     if dst != ECU:
                         continue
                     if req == bytes([0x22, 0xE1, 0x2D]):                       # alive check + pending
@@ -87,6 +90,9 @@ def test_enet_link(proto):
         assert uds.read_did(0xE12D) == bytes([0x1F, 0x40])
         with pytest.raises(NoResponse):
             link.request(Address.bmw(0x13), bytes([0x3E, 0x00]), timeout=0.3)
+        if proto == "hsfz":
+            with pytest.raises(NoResponse, match="no module at this address"):
+                link.request(Address.bmw(0x00), bytes([0x3E, 0x00]), timeout=0.3)
     finally:
         link.close()
 
@@ -94,7 +100,9 @@ def test_enet_link(proto):
 def test_ident_parsers():
     body = b"DIAGADR10BMWMAC001A37112233BMWVIN" + VIN
     info = parse_hsfz_ident(struct.pack(">IH", len(body), 0x0011) + body)
-    assert info["mac"] == "001A37112233" and info["vin"] == VIN.decode()
+    assert info["mac"] == "001A37112233" and info["vin"] == VIN.decode() and info["diag_addr"] == "10"
+    body = b"DIAGADR60BMWMAC000B5D000000BMWVIN" + VIN                 # BMW Motorrad gateway
+    assert parse_hsfz_ident(struct.pack(">IH", len(body), 0x0011) + body)["diag_addr"] == "60"
     p = VIN + struct.pack(">H", 0x0010) + bytes(13)
     info = parse_doip_ident(struct.pack(">BBHI", 3, 0xFC, 0x0004, len(p)) + p)
     assert info["vin"] == VIN.decode() and info["logical_address"] == "0x0010"

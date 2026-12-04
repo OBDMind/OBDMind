@@ -24,8 +24,8 @@ Scope for now: read and clear codes, and service-reminder reset. Live data comes
 4. **More code descriptions:** grow the generic table; make tables from real vehicles.
 5. **More vehicles:** profiles from contributors' scans, especially makes opendbc does not map
    (GM, BMW, Mercedes, motorcycles).
-6. **MX improvements:** multi-frame transmit for long writes, K-line (ISO 9141 / KWP2000) for
-   older vehicles.
+6. **MX improvements:** multi-frame transmit for long writes; manufacturer modules on the older
+   buses (generic OBD-II works there already).
 7. **UI:** done: the HTML report (`obdmind report`). Next: a live local page with Connect and
    Read buttons (`obdmind ui`) reusing the same page; a mobile app later.
 8. **Release:** publish on PyPI.

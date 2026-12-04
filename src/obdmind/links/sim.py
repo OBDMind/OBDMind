@@ -42,6 +42,10 @@ class SimLink(Link):
         self.title = title
         self.log: list = []
 
+    @property
+    def bus(self) -> Optional[Dict[str, Any]]:
+        return {"protocol": "6", "name": "ISO 15765-4 CAN 11-bit 500 kbps (simulated)", "can500": True}
+
     @classmethod
     def from_file(cls, path: str | pathlib.Path) -> "SimLink":
         path = pathlib.Path(path)
@@ -147,6 +151,14 @@ class RecordingLink(Link):
         self.schemes = inner.schemes
         self.path = pathlib.Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def bus(self) -> Optional[Dict[str, Any]]:
+        return self.inner.bus
+
+    @property
+    def announced_vin(self) -> Optional[str]:
+        return self.inner.announced_vin
 
     def _write(self, addr: Address, data: bytes, answers: Optional[Dict[str, bytes]], error: str = "") -> None:
         ev: Dict[str, Any] = {"t": datetime.datetime.now().isoformat(timespec="milliseconds"),

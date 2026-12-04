@@ -7,7 +7,7 @@ import datetime
 import json
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import codec
+from . import codec, units
 from . import codes as codesmod
 from .errors import LinkError, NegativeResponse, NoResponse, ObdMindError, ProfileError
 from .links.base import Address, Link
@@ -49,7 +49,13 @@ def identify(link: Link, profile: Optional[Profile] = None, online: Optional[boo
                 break
             except ObdMindError:
                 continue
+    if not vin and getattr(link, "announced_vin", None):
+        vin = link.announced_vin
+        out["vin_source"] = "announced by the vehicle (ENET)"
     out["vin"] = vin
+    bus = getattr(link, "bus", None)
+    if bus:
+        out["bus"] = bus["name"]
     if vin:
         from . import profiles
         from . import vin as vinmod
@@ -252,10 +258,12 @@ def service_status(link: Link, profile: Profile) -> Dict[str, Any]:
         name = it["name"]
         try:
             raw = Uds(link, m.address).read_did(it["did"])
-            out[name] = {"value": codec.decode(it.get("type", "hex"), raw, it.get("mul", 1),
-                                               it.get("div", 1), it.get("add", 0)),
-                         "unit": it.get("unit", ""), "raw": raw.hex(" ").upper(),
+            stored = codec.decode(it.get("type", "hex"), raw, it.get("mul", 1), it.get("div", 1), it.get("add", 0))
+            value, unit = units.show(stored, it.get("unit", ""))
+            out[name] = {"value": value, "unit": unit, "raw": raw.hex(" ").upper(),
                          "verified": bool(it.get("verified", False))}
+            if unit != it.get("unit", ""):
+                out[name]["stored"] = f"{stored} {it.get('unit', '')}"     # what the vehicle keeps
         except (ObdMindError, ValueError) as exc:
             out[name] = {"error": str(exc)}
     return out
@@ -263,13 +271,14 @@ def service_status(link: Link, profile: Profile) -> Dict[str, Any]:
 
 def service_reset_params(profile: Profile) -> Dict[str, str]:
     reset = profile.service.get("reset") or {}
-    return dict(reset.get("params") or {})
+    return units.param_help(dict(reset.get("params") or {}))
 
 
 def plan_service_reset(profile: Profile, params: Dict[str, Any]) -> Plan:
     reset = profile.service.get("reset")
     if not reset:
         raise ProfileError(f"profile {profile.id} has no service-reset recipe yet")
+    params = units.distance_params(params)
     missing = [k for k in (reset.get("params") or {}) if k not in params]
     if missing:
         raise ProfileError(f"missing parameters: {', '.join(missing)} "

@@ -1,5 +1,6 @@
 """Features, the safety gate, plans, recording / replay and the MCP tools, on simulated vehicles."""
 
+import copy
 import json
 
 import pytest
@@ -40,22 +41,24 @@ def test_motorrad_service_status_and_reset_plan(obdmind_home):
         assert st["distance to service"]["value"] == 8000
         assert st["odometer"]["value"] == 15000
         plan = s.plan_service_reset({"date": "2027-06-01", "km": 10000})
-        assert [x.request for x in plan.changes()] == ["2E E1 2C 01 06 07 EB", "2E E1 2D 27 10"]
-        assert not plan.verified
+        assert [x.request for x in plan.changes()] == ["10 03", "2E E1 2C 01 06 07 EB", "2E E1 2D 27 10", "10 01"] * 2
+        assert plan.verified                       # worked on a real bike, 2026-12-04
 
         with pytest.raises(NotAllowed):            # not approved
-            run_plan(plan, s.link, allow_unverified=True)
-        approve(plan, "tester")
-        with pytest.raises(NotAllowed):            # unverified recipe
             run_plan(plan, s.link)
-        results = run_plan(plan, s.link, allow_unverified=True)
-        assert all(r["ok"] for r in results) and len(results) == 5
+        approve(plan, "tester")
+        unproven = copy.deepcopy(plan)
+        unproven.verified = False
+        with pytest.raises(NotAllowed):            # unverified recipe needs allow_unverified
+            run_plan(unproven, s.link)
+        results = run_plan(plan, s.link)
+        assert all(r["ok"] for r in results) and len(results) == 14
         with pytest.raises(NotAllowed):            # authorization ended with the plan
             s.link.request(Address.bmw(0x12), bytes.fromhex("2EE12D2710"))
 
     audit = [json.loads(x) for x in (obdmind_home / "audit.jsonl").read_text().splitlines()]
-    assert [e["event"] for e in audit].count("change") == 2
-    assert Plan.load(plan.id).steps[1].request == "2E E1 2C 01 06 07 EB"
+    assert [e["event"] for e in audit].count("change") == 8
+    assert Plan.load(plan.id).steps[3].request == "2E E1 2C 01 06 07 EB"
 
 
 def test_recording_and_replay(tmp_path):

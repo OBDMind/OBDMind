@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import abc
 import dataclasses
-from typing import Dict, FrozenSet, List, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 
 from ..errors import LinkError
 
@@ -95,6 +95,18 @@ class Link(abc.ABC):
     schemes: FrozenSet[str] = frozenset()
     #: Short name for logs ("mx", "enet", "sim").
     name: str = "link"
+
+    @property
+    def announced_vin(self) -> Optional[str]:
+        """A VIN the vehicle announced when the link opened (BMW ENET identification), or None."""
+        return None
+
+    @property
+    def bus(self) -> Optional[Dict[str, Any]]:
+        """The vehicle bus in use once known: {"protocol": "6", "name": "ISO 15765-4 CAN 11-bit
+        500 kbps", "can500": True}. can500 is True when modules can be searched for and reached
+        beyond generic OBD-II. None while unknown."""
+        return None
 
     @abc.abstractmethod
     def request(self, addr: Address, data: bytes, timeout: float = 1.0) -> bytes:

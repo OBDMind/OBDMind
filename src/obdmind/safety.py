@@ -18,7 +18,7 @@ import datetime
 import json
 import os
 import pathlib
-from typing import Dict, Iterator, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 from .errors import NotAllowed
 from .links.base import Address, Link
@@ -71,6 +71,14 @@ class GuardedLink(Link):
         self.audit = audit or AuditLog()
         self._allowed: Set[Tuple[str, bytes]] = set()
         self._plan_id: Optional[str] = None
+
+    @property
+    def bus(self) -> Optional[Dict[str, Any]]:
+        return self.inner.bus
+
+    @property
+    def announced_vin(self) -> Optional[str]:
+        return self.inner.announced_vin
 
     @contextlib.contextmanager
     def authorize(self, plan_id: str, requests: Set[Tuple[str, bytes]]) -> Iterator[None]:

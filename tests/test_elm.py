@@ -2,7 +2,7 @@
 
 import pytest
 
-from obdmind.errors import LinkError, NoResponse
+from obdmind.errors import BusError, LinkError, NoResponse
 from obdmind.links.base import Address
 from obdmind.links.elm import ElmLink
 from obdmind.protocols.obd2 import Obd2
@@ -15,6 +15,7 @@ class FakeMx:
     def __init__(self):
         self.out = b""
         self.sh, self.cea, self.cp, self.sp, self.sent = "7DF", "", "", "6", []
+        self.found = "6"                               # the protocol an automatic search finds
 
     def reset_input_buffer(self):
         pass
@@ -38,6 +39,11 @@ class FakeMx:
             return "ELM327 v1.4b"
         if cmd == "STI":
             return "STN1155 v4.0.2"
+        if cmd == "ATD":                               # defaults: no custom header or address
+            self.sh, self.cea, self.cp = "7DF", "", ""
+            return "OK"
+        if cmd == "ATDPN":
+            return "A" + self.found if self.sp.startswith("A") else self.sp
         if cmd.startswith("ATSH"):
             self.sh = cmd[4:]
             return "OK"
@@ -185,6 +191,9 @@ class Fake29Mx(FakeMx):
 
     def reply(self, cmd):
         if not cmd.startswith("AT") and cmd[:2] in ("01", "09"):
+            if self.sp.startswith("A") and cmd == "0100":     # automatic search finds protocol 7
+                self.found = "7"
+                return "SEARCHING...\r18 DA F1 11 06 41 00 98 59 00 13"
             if self.sp == "7" and (self.cp, self.sh) == ("18", "DB33F1") and cmd == "0100":
                 return "18 DA F1 11 06 41 00 98 59 00 13"
             return "NO DATA"
@@ -199,3 +208,63 @@ def test_generic_obd_falls_back_to_29_bit_and_stays_there():
     fake.sent.clear()
     link.request_all(Address.obd(), bytes([0x01, 0x00]))
     assert "ATSH7DF" not in fake.sent           # no second 11-bit try once 29-bit has answered
+
+
+class FakeVpwMx(FakeMx):
+    """A 2003 GM truck on SAE J1850 VPW: 3 header bytes, data, checksum on each line."""
+
+    def reply(self, cmd):
+        if cmd.startswith("AT"):
+            return super().reply(cmd)
+        if self.sp.startswith("A"):
+            if cmd != "0100":
+                return "NO DATA"
+            self.found = "2"
+            return "SEARCHING...\r48 6B 10 41 00 BE 1F B8 10 AA"
+        if self.sp != "2":
+            return "NO DATA"
+        return {
+            "0101": "48 6B 10 41 01 82 07 65 04 9D",
+            "03": "48 6B 10 43 01 33 01 71 00 00 F2",
+            "07": "48 6B 10 47 00 00 00 00 00 00 11",
+            "0902": ("48 6B 10 49 02 01 00 00 00 31 0A\r48 6B 10 49 02 02 47 43 45 4B 0B\r"
+                     "48 6B 10 49 02 03 31 39 54 30 0C\r48 6B 10 49 02 04 33 45 31 30 0D\r"
+                     "48 6B 10 49 02 05 30 30 30 30 0E"),
+        }.get(cmd, "NO DATA")
+
+
+def test_older_bus_found_by_the_adapter_generic_obd_only():
+    fake = FakeVpwMx()
+    link = ElmLink(fake)
+    obd = Obd2(link)
+    assert link.request_all(Address.obd(), bytes([0x01, 0x00])) == {"ecu:10": bytes.fromhex("41 00 BE 1F B8 10")}
+    assert "ATSPA6" in fake.sent and "ATSP2" in fake.sent
+    assert link.bus == {"protocol": "2", "name": "SAE J1850 VPW (10.4 kbaud)", "can500": False}
+    assert obd.vin() == "1GCEK19T03E100000"
+    assert obd.mil_status() == {"ecu:10": {"mil_on": True, "dtc_count": 2}}
+    assert [d.code for d in obd.read_dtcs()] == ["P0133", "P0171"]
+    with pytest.raises(LinkError, match="only generic OBD-II"):
+        link.request(Address.can(0x7E0), bytes([0x3E, 0x00]))      # no module search on this bus
+
+
+def test_can_500_found_first_and_bus_errors_stop():
+    fake = FakeMx()
+    link = ElmLink(fake)
+    link.request_all(Address.obd(), bytes([0x01, 0x00]))
+    assert link.bus["can500"] and link.bus["protocol"] == "6" and "SEARCHING..." not in fake.out.decode()
+    with pytest.raises(BusError):
+        link.request(Address.bmw(0x30), bytes([0x3E, 0x00]))       # the fake answers CAN ERROR
+
+
+def test_no_answer_anywhere_leaves_the_bus_unknown():
+    class Silent(FakeMx):
+        def reply(self, cmd):
+            if cmd.startswith("AT"):
+                return super().reply(cmd)
+            return "SEARCHING...\rUNABLE TO CONNECT" if self.sp.startswith("A") else "NO DATA"
+
+    fake = Silent()
+    link = ElmLink(fake)
+    with pytest.raises(NoResponse):
+        link.request_all(Address.obd(), bytes([0x01, 0x00]))
+    assert link.bus is None and fake.sp == "6"                     # back on the fixed default

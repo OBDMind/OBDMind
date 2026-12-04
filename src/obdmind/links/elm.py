@@ -7,10 +7,17 @@ rebuild messages ourselves (protocols.isotp). That works the same for normal add
 and BMW D-CAN extended addressing (TX 0x6F1 with the ECU address as the first data byte).
 
 Commands used (ELM327 datasheet, STN1100 family reference):
-  ATZ reset, ATE0 echo off, ATL0 linefeeds off, ATS1 spaces on, ATH1 headers on, ATSP6 / ATSP7
+  ATZ reset, ATD defaults, ATE0 echo off, ATL0 linefeeds off, ATS1 spaces on, ATH1 headers on,
+  ATSPA6 automatic protocol trying 6 first, ATDPN protocol number, ATSP6 / ATSP7
   ISO 15765-4 CAN 11-bit / 29-bit 500 kbps, ATCP priority bits of a 29-bit identifier, ATCAF1 automatic formatting, ATAT0 adaptive timing off, ATST hh timeout
   (hh * 4 ms), ATSH header, ATCRA receive filter, ATCEA extended address, ATFCSH/ATFCSD/ATFCSM
   custom flow-control frame.
+
+Finding the bus: the first generic OBD-II request goes out with ATSPA6 ("try ISO 15765-4 CAN
+11-bit 500 kbps first, otherwise search every protocol"); ATDPN then says which protocol answered
+and the adapter is fixed to it (ATSPh). On CAN 500 kbps everything works; on the older buses
+(SAE J1850, ISO 9141-2, ISO 14230 KWP2000 on K-line) and on CAN 250 kbps only generic OBD-II is
+used. The adapter does the search itself; OBDMind never tries other speeds on its own.
 
 Limits of this first version: requests up to one CAN frame (7 bytes, 6 with
 extended addressing). Longer writes need manual ISO-TP transmit (planned).
@@ -21,13 +28,54 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from ..errors import LinkError, NoResponse
+from ..errors import BusError, LinkError, NoResponse
 from ..protocols import isotp
 from .base import Address, Link
 
 ERROR_REPLIES = ("CAN ERROR", "BUS ERROR", "BUS BUSY", "UNABLE TO CONNECT", "BUFFER FULL", "STOPPED",
                  "DATA ERROR", "FB ERROR", "LV RESET", "ACT ALERT", "ERR")
+BUS_ERRORS = ("CAN ERROR", "BUS ERROR", "BUS BUSY", "FB ERROR")   # trouble on the vehicle bus itself
 IGNORED_LINES = ("SEARCHING...", "BUS INIT: ...OK", "OK")
+
+# ATDPN protocol numbers (ELM327 datasheet)
+PROTOCOLS = {
+    "1": "SAE J1850 PWM (41.6 kbaud)",
+    "2": "SAE J1850 VPW (10.4 kbaud)",
+    "3": "ISO 9141-2 (K-line, 5 baud init)",
+    "4": "ISO 14230-4 KWP2000 (K-line, 5 baud init)",
+    "5": "ISO 14230-4 KWP2000 (K-line, fast init)",
+    "6": "ISO 15765-4 CAN 11-bit 500 kbps",
+    "7": "ISO 15765-4 CAN 29-bit 500 kbps",
+    "8": "ISO 15765-4 CAN 11-bit 250 kbps",
+    "9": "ISO 15765-4 CAN 29-bit 250 kbps",
+}
+LEGACY = ("1", "2", "3", "4", "5")       # not CAN: 3 header bytes + data + checksum per line
+CAN500 = ("6", "7")
+BITS29 = ("7", "9")
+SEARCH_WAIT_S = 30.0                     # a full search with two K-line inits takes ~15 s
+
+
+def _raise_for(line: str, addr: Any) -> None:
+    up = line.upper()
+    if any(up.startswith(e) for e in BUS_ERRORS):
+        raise BusError(f"{addr}: adapter reported '{line}' (errors on the vehicle bus)")
+    if up == "?" or any(up.startswith(e) for e in ERROR_REPLIES):
+        raise LinkError(f"{addr}: adapter reported '{line}'")
+
+
+def _merge_legacy(payloads: List[bytes]) -> bytes:
+    """Answers on the older buses come one line per message. Join them into the CAN form the
+    OBD-II parsers expect: codes as [mode][count][hi lo]*, the VIN as 49 02 01 + 17 characters."""
+    first = payloads[0]
+    if first[:1] in (b"\x43", b"\x47", b"\x4a"):
+        codes = b"".join(p[1:] for p in payloads if p[:1] == first[:1])
+        pairs = [codes[i:i + 2] for i in range(0, len(codes) - 1, 2)]
+        pairs = [p for p in pairs if p != b"\x00\x00"]
+        return bytes([first[0], len(pairs)]) + b"".join(pairs)
+    if first[:2] == b"\x49\x02" and len(payloads) > 1:      # VIN: numbered lines of 4 bytes
+        parts = sorted((p for p in payloads if p[:2] == b"\x49\x02" and len(p) > 3), key=lambda p: p[2])
+        return b"\x49\x02\x01" + b"".join(p[3:] for p in parts).lstrip(b"\x00")
+    return payloads[-1]
 
 
 def _is_pending(pdu: bytes) -> bool:
@@ -50,9 +98,7 @@ def _frames(lines: List[str], rx: int, first: int) -> List[Tuple[int, bytes]]:
 
 def _check_errors(lines: List[str], addr: Any) -> None:
     for ln in lines:
-        up = ln.upper()
-        if up == "?" or any(up.startswith(e) for e in ERROR_REPLIES):
-            raise LinkError(f"{addr}: adapter reported '{ln}'")
+        _raise_for(ln, addr)
 
 
 class ElmLink(Link):
@@ -229,12 +275,19 @@ class ElmLink(Link):
         """Point the adapter at addr. Returns the expected first byte of answers (extended
         addressing) or None."""
         if addr.scheme == "obd":
-            if self.state.get("obd_try") == "29":     # ISO 15765-4 29-bit: 0x18DB33F1, answers 0x18DAF1xx
-                self._set("sp", "ATSP7")
+            bus = self.state.get("bus", "")
+            if bus in LEGACY:                        # the protocol's own default header (set by ATD)
+                self._set("sp", f"ATSP{bus}")
+                return None
+            b29 = bus in BITS29 or (not bus and self.state.get("obd_try") == "29")
+            if bus in ("8", "9"):
+                self._set("sp", "ATSP9" if b29 else "ATSP8")
+            else:
+                self._set("sp", "ATSP7" if b29 else "ATSP6")
+            if b29:                                  # ISO 15765-4 29-bit: 0x18DB33F1, answers 0x18DAF1xx
                 self._set("cp", "ATCP18")
                 self._set("sh", "ATSHDB33F1")
             else:
-                self._set("sp", "ATSP6")
                 self._set("sh", "ATSH7DF")
             self._set("cea", "ATCEA")
             self._set("cra", "ATCRA")       # default filter: 0x7E8..0x7EF, or 0x18DAF1xx on 29-bit
@@ -277,8 +330,12 @@ class ElmLink(Link):
     def _exchange(self, addr: Address, data: bytes, timeout: float) -> Dict[int, List[bytes]]:
         if addr.scheme != "obd":
             return self._exchange_once(addr, data, timeout)
-        # Generic OBD-II: 11-bit (0x7DF) on most vehicles, 29-bit only on some (GM heavy-duty trucks).
-        # Until one has answered, try both; then stay with the one that did.
+        if "bus" not in self.state and not self.state.get("bus_unknown"):
+            return self._detect(addr, data, timeout)
+        if self.state.get("bus"):
+            return self._exchange_once(addr, data, timeout)
+        # The search found nothing earlier (ignition was off?): try CAN 500 kbps, 11-bit (0x7DF)
+        # then 29-bit, and stay with the one that answers.
         known = self.state.get("obd_can")
         last: Optional[NoResponse] = None
         for bits in [known] if known else ["11", "29"]:
@@ -293,10 +350,64 @@ class ElmLink(Link):
         assert last is not None
         raise last
 
+    def _detect(self, addr: Address, data: bytes, timeout: float) -> Dict[int, List[bytes]]:
+        """The first generic OBD-II request: the adapter tries CAN 500 kbps 11-bit first and
+        searches the other protocols only if that gets no answer (ATSPA6). Then the adapter is
+        fixed to the protocol that answered."""
+        keep = {k: v for k, v in self.state.items() if k == "no_cea"}
+        self.command("ATD")                         # default headers for every protocol
+        self.state = dict(keep)
+        for c in ("ATE0", "ATL0", "ATS1", "ATH1", "ATCAF1"):
+            self.command(c)
+        self.state["caf"] = "ATCAF1"
+        self._set("st", f"ATST{max(1, min(255, int(timeout * 1000 / 4))):02X}")
+        self.command("ATSPA6")
+        self.state["sp"] = "ATSPA6"
+        # The search is done with 01 00, which every OBD-II vehicle must answer (an older car may
+        # not know 09 02, and then the search would fail); the actual request follows.
+        lines = self.command("0100", wait=SEARCH_WAIT_S)
+        answered = [ln for ln in lines if ln.upper() not in IGNORED_LINES and ln.upper() != "NO DATA"
+                    and not ln.upper().startswith("UNABLE TO CONNECT")]
+        if not answered:
+            self.command("ATSP6")                   # back to the fixed default; search again never
+            self.state.update(sp="ATSP6", bus_unknown="1")
+            raise NoResponse(f"{addr}: no answer on any OBD-II protocol (ignition off, or not OBD-II)")
+        for ln in answered:
+            _raise_for(ln, addr)
+        dpn = self.command("ATDPN")
+        proto = (dpn[-1] if dpn else "").strip().upper().lstrip("A")
+        if proto not in PROTOCOLS:
+            raise LinkError(f"{addr}: adapter reported protocol '{' '.join(dpn)}'")
+        self.command(f"ATSP{proto}")
+        self.state.update(sp=f"ATSP{proto}", bus=proto)
+        if proto in CAN500:
+            self.state["obd_can"] = "29" if proto in BITS29 else "11"
+        if self.verbose:
+            print(f"    [mx] vehicle bus: {PROTOCOLS[proto]}")
+        if data != b"\x01\x00":
+            return self._exchange_once(addr, data, timeout)
+        return self._parse(addr, answered, None)
+
+    @property
+    def bus(self) -> Optional[Dict[str, Any]]:
+        p = self.state.get("bus")
+        if p:
+            return {"protocol": p, "name": PROTOCOLS.get(p, p), "can500": p in CAN500}
+        if self.state.get("can_seen"):
+            return {"protocol": "", "name": "CAN 500 kbps (modules answered, generic OBD-II did not)",
+                    "can500": True}
+        return None
+
     @property
     def obd_can_ids(self) -> Optional[str]:
-        """"11" or "29" once a generic OBD-II request has been answered, else None."""
+        """"11" or "29" once generic OBD-II has answered on CAN 500 kbps, else None."""
         return self.state.get("obd_can")
+
+    def _check_bus(self, addr: Address) -> None:
+        bus = self.state.get("bus")
+        if addr.scheme != "obd" and bus and bus not in CAN500:
+            raise LinkError(f"{addr}: this vehicle's bus is {PROTOCOLS.get(bus, bus)}; OBDMind reaches "
+                            "only generic OBD-II (engine and emissions) on it")
 
     def _exchange_once(self, addr: Address, data: bytes, timeout: float) -> Dict[int, List[bytes]]:
         self._set("caf", "ATCAF1")
@@ -307,24 +418,40 @@ class ElmLink(Link):
                             f"not supported yet on this link (max {cap})")
         self._set("st", f"ATST{max(1, min(255, int(timeout * 1000 / 4))):02X}")
         lines = self.command(data.hex().upper(), wait=timeout + 3.0)
+        return self._parse(addr, lines, rx_ext)
+
+    def _parse(self, addr: Address, lines: List[str], rx_ext: Optional[int]) -> Dict[int, List[bytes]]:
+        """Answer lines to messages by sender: CAN frames are reassembled (ISO-TP); on the older
+        buses each line is '<3 header bytes> <data> <checksum>', the sender being header byte 3."""
+        legacy = self.state.get("bus") in LEGACY
+        b29 = self.state.get("sp") in ("ATSP7", "ATSP9")
         frames: List[Tuple[int, bytes]] = []
+        by_ecu: Dict[int, List[bytes]] = {}
         for ln in lines:
             up = ln.upper()
-            if up in IGNORED_LINES:
+            if up in IGNORED_LINES or (up.startswith("BUS INIT") and up.endswith("OK")):
                 continue
             if up == "NO DATA":
                 raise NoResponse(f"{addr}: no response")
-            if up == "?" or any(up.startswith(e) for e in ERROR_REPLIES):
-                raise LinkError(f"{addr}: adapter reported '{ln}'")
+            _raise_for(ln, addr)
             parts = up.split()
             try:
-                if self.state.get("sp") == "ATSP7" and len(parts) >= 4:   # "18 DA F1 10 03 7E 00 ..."
+                if legacy:                                                # "48 6B 10 41 00 BE 1F B8 10 AA"
+                    b = bytes(int(x, 16) for x in parts)
+                    if len(b) >= 5:
+                        by_ecu.setdefault(b[2], []).append(b[3:-1])
+                    continue
+                if b29 and len(parts) >= 4:                               # "18 DA F1 10 03 7E 00 ..."
                     can_id, data_parts = int("".join(parts[:4]), 16), parts[4:]
                 else:                                                     # "7E8 03 7E 00 ..."
                     can_id, data_parts = int(parts[0], 16), parts[1:]
                 frames.append((can_id, bytes(int(b, 16) for b in data_parts)))
             except (ValueError, IndexError):
                 continue  # banner or other noise
+        if legacy:
+            if not by_ecu:
+                raise NoResponse(f"{addr}: no response")
+            return {ecu: [_merge_legacy(msgs)] for ecu, msgs in by_ecu.items()}
         msgs = isotp.reassemble(frames, rx_ext)
         if not msgs:
             raise NoResponse(f"{addr}: no response")
@@ -332,9 +459,14 @@ class ElmLink(Link):
 
     # -- Link API -------------------------------------------------------------------------------
     def request(self, addr: Address, data: bytes, timeout: float = 1.0) -> bytes:
+        self._check_bus(addr)
         if self.state.get("no_cea") and self._ext_target(addr):
-            return self._request_ext_raw(addr, data, timeout)
+            ans = self._request_ext_raw(addr, data, timeout)
+            self.state["can_seen"] = "1"
+            return ans
         msgs = self._exchange(addr, data, timeout)
+        if addr.scheme != "obd":
+            self.state["can_seen"] = "1"
         if addr.scheme == "obd":
             can_id = min(msgs)
         else:
@@ -348,6 +480,7 @@ class ElmLink(Link):
                        timeout: float = 1.0) -> List[Tuple[int, bytes]]:
         """Raw frames (automatic formatting off): the request gets its ISO-TP length byte here,
         and the receive filter is widened just enough to pass addr.rx and every ID in listen."""
+        self._check_bus(addr)
         if addr.scheme != "can" or addr.bits29 or addr.ext >= 0:
             raise LinkError(f"{addr}: raw frame listening is only done for plain 11-bit addresses")
         if not 0 < len(data) <= 7:
@@ -371,8 +504,7 @@ class ElmLink(Link):
             up = ln.upper()
             if up in IGNORED_LINES or up == "NO DATA":
                 continue
-            if up == "?" or any(up.startswith(e) for e in ERROR_REPLIES):
-                raise LinkError(f"{addr}: adapter reported '{ln}'")
+            _raise_for(ln, addr)
             parts = up.split()
             try:
                 can_id, payload = int(parts[0], 16), bytes(int(b, 16) for b in parts[1:])
@@ -385,12 +517,14 @@ class ElmLink(Link):
         return frames
 
     def request_all(self, addr: Address, data: bytes, timeout: float = 1.0) -> Dict[str, bytes]:
+        self._check_bus(addr)
         msgs = self._exchange(addr, data, timeout)
+        legacy = self.state.get("bus") in LEGACY
         out: Dict[str, bytes] = {}
         for can_id, lst in sorted(msgs.items()):
             final = [m for m in lst if not _is_pending(m)]
             if final:
-                out[f"can:{can_id:03X}"] = final[-1]
+                out[f"ecu:{can_id:02X}" if legacy else f"can:{can_id:03X}"] = final[-1]
         return out
 
     def close(self) -> None:

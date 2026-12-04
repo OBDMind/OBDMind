@@ -92,13 +92,30 @@ def _params(items: List[str]) -> Dict[str, Any]:
     return out
 
 
-def _session(a: argparse.Namespace) -> Session:
-    if not a.link:
+def _ensure_link(a: argparse.Namespace) -> None:
+    """No --link and no OBDMIND_LINK: with a person at the keyboard, list the connected adapters
+    and ask; otherwise (scripts, AI tools, --json) stop with a hint."""
+    if a.link:
+        return
+    if not sys.stdin.isatty() or a.json:
         raise SystemExit("this command needs --link (e.g. --link mx:COM12, --link enet:auto, --link sim:demo)")
+    from .links import choose
+
+    print("looking for adapters ...", file=sys.stderr)
+    spec = choose.ask(choose.candidates())
+    if not spec:
+        raise SystemExit("no adapter chosen; nothing done")
+    a.link = spec
+    print(f"using {spec}  (skip this question next time: --link {spec}, or setx OBDMIND_LINK {spec})")
+
+
+def _session(a: argparse.Namespace) -> Session:
+    _ensure_link(a)
     return Session.open(a.link, a.profile, a.record, a.verbose)
 
 
 def _confirm_and_run(plan: Plan, a: argparse.Namespace) -> int:
+    _ensure_link(a)                     # pick the adapter before the plan is shown and confirmed
     print(plan.describe())
     if not plan.changes():
         print("This plan changes nothing.")
@@ -140,6 +157,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="never contact the online VIN decoder (NHTSA vPIC); also OBDMIND_OFFLINE=1")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.add_argument("--verbose", action="store_true", help="show adapter traffic")
+    p.add_argument("--units", choices=["us", "metric"],
+                   help="units shown: us (miles, default) or metric (km); also OBDMIND_UNITS")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("ports", help="list serial ports (the MX is a Bluetooth COM port)")
@@ -218,6 +237,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     a = build_parser().parse_args(argv)
+    if a.units:
+        os.environ["OBDMIND_UNITS"] = a.units
     if a.offline:
         os.environ["OBDMIND_OFFLINE"] = "1"
     try:
@@ -338,6 +359,7 @@ def _dispatch(a: argparse.Namespace) -> int:
 
     from .ui.console import Status
 
+    _ensure_link(a)
     st = Status(f"connecting to {a.link}", quiet=a.json)
     say = None if a.json else st.say
     with st, _session(a) as s:

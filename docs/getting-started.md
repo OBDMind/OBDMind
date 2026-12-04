@@ -44,8 +44,13 @@ Other ELM327 / STN adapters: `elm:COM5`, or `elm:COM5@38400` for a fixed baud ra
 **BMW ENET cable:** connect it to an Ethernet port (a USB Ethernet adapter works), switch off VPNs,
 switch the ignition on, then `obdmind enet-discover`, and use `--link enet:auto`.
 
-To avoid typing the link every time, set the environment variable `OBDMIND_LINK`, e.g.
-`OBDMIND_LINK=mx:COM12`.
+Without `--link`, OBDMind lists the adapters it finds and asks which one to use (only in a
+Command Prompt; scripts and AI tools must give `--link`). To skip the question, set the
+environment variable `OBDMIND_LINK`, e.g. `OBDMIND_LINK=mx:COM12`.
+
+Values are shown in US units (miles, mph, °F, psi). Use `--units metric` or `OBDMIND_UNITS=metric`
+for metric. Vehicles store metric values, so only the display changes; a service-reset distance
+can be given as `mi=6000` (converted to km and rounded to a whole 1,000 km, so 10,000 km) or `km=10000`.
 
 ## First scan
 

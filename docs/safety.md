@@ -62,6 +62,14 @@ interactive terminal, so a script or an agent with a shell cannot pipe one in; a
 fakes a terminal could still get past it. Give agents the MCP server, not a shell, when they work
 with a real vehicle.
 
+## Not disturbing the vehicle's own traffic
+
+A scan tool that guesses the bus speed can put frames on a CAN bus at the wrong speed; modules
+then log communication faults (U-codes), and some light the check-engine lamp. OBDMind lets the
+adapter find the bus (it tries the common CAN 500 kbps first) and never tries speeds of its own.
+The address search runs only on a CAN 500 kbps bus, keeps to the identifier ranges vehicles use
+for diagnostics, and stops at the first bus error the adapter reports.
+
 ## Practical advice
 
 - Battery: keep the voltage up (charger or engine running) for anything longer than a code read.

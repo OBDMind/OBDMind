@@ -13,6 +13,11 @@ class NoResponse(LinkError):
     """The request went out but no module answered in time."""
 
 
+class BusError(LinkError):
+    """The adapter saw errors on the vehicle bus (wrong speed, wiring fault). Stop sending: more
+    frames could disturb the vehicle's own traffic."""
+
+
 class NegativeResponse(ObdMindError):
     """A module answered with a negative response (7F <sid> <nrc>)."""
 

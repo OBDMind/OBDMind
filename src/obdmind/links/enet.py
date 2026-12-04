@@ -49,10 +49,12 @@ def local_ipv4s() -> List[str]:
 
 
 def parse_hsfz_ident(data: bytes) -> Optional[Dict[str, str]]:
-    """HSFZ identification answer: 'DIAGADR10' at offset 6, 'BMWMAC' + 12 at 15, 'BMWVIN' + 17 at 33."""
-    if len(data) < 6 + 38 or data[6:15] != b"DIAGADR10":
+    """HSFZ identification answer: 'DIAGADR' + 2 characters at offset 6 (10 on BMW cars, 60 seen on
+    a BMW Motorrad R 1250 GS), 'BMWMAC' + 12 at 15, 'BMWVIN' + 17 at 33."""
+    if len(data) < 6 + 38 or data[6:13] != b"DIAGADR" or data[15:21] != b"BMWMAC":
         return None
-    out = {"proto": "hsfz", "mac": data[21:33].decode("ascii", "replace")}
+    out = {"proto": "hsfz", "diag_addr": data[13:15].decode("ascii", "replace"),
+           "mac": data[21:33].decode("ascii", "replace")}
     if len(data) >= 39 + 17:
         out["vin"] = data[39:56].decode("ascii", "replace")
     return out
@@ -115,6 +117,11 @@ def discover(timeout: float = 2.0) -> List[Dict[str, str]]:
 class _TcpLink(Link):
     schemes = frozenset({"bmw"})
 
+    @property
+    def bus(self) -> Optional[Dict[str, Any]]:
+        kind = "DoIP" if self.name == "doip" else "HSFZ"
+        return {"protocol": self.name, "name": f"Ethernet (BMW ENET, {kind})", "can500": True}
+
     def __init__(self, host: str, port: int, verbose: bool) -> None:
         try:
             self.sock = socket.create_connection((host, port), timeout=3.0)
@@ -123,6 +130,12 @@ class _TcpLink(Link):
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.verbose = verbose
         self.host = host
+        self.announcement: Dict[str, str] = {}     # the discovery answer, when the link came from it
+
+    @property
+    def announced_vin(self) -> Optional[str]:
+        vin = self.announcement.get("vin", "").strip()
+        return vin if len(vin) == 17 else None
 
     def _recv_exact(self, n: int, deadline: float) -> bytes:
         buf = b""
@@ -191,6 +204,8 @@ class HsfzLink(_TcpLink):
                     deadline = time.monotonic() + PENDING_WAIT
                     continue
                 return uds
+            elif ctrl == 0x0043:   # destination address not known to the gateway: nobody there
+                raise NoResponse(f"{addr}: no module at this address (gateway control word 0x0043)")
             elif ctrl >= 0x0040:
                 raise LinkError(f"gateway error control word 0x{ctrl:04X} {p.hex(' ').upper()}")
 
@@ -254,12 +269,14 @@ def open_enet(target: str = "auto", verbose: bool = False) -> Link:
     """target: 'auto' (discover), '<ip>', '<ip>:hsfz', '<ip>:doip', or '<ip>:<proto>:<port>'."""
     proto: Optional[str] = None
     port: Optional[int] = None
+    announcement: Dict[str, str] = {}
     if target in ("", "auto"):
         found = discover()
         if not found:
             raise LinkError("no BMW ENET vehicle found: check cable, ignition on, Ethernet link up "
                             "(169.254.x.x address), VPN off")
         host, proto = found[0]["ip"], found[0]["proto"]
+        announcement = found[0]
     else:
         parts = target.split(":")
         host = parts[0]
@@ -268,11 +285,15 @@ def open_enet(target: str = "auto", verbose: bool = False) -> Link:
         if len(parts) > 2:
             port = int(parts[2])
     proto = proto or "hsfz"
+    link: _TcpLink
     if proto == "hsfz":
-        return HsfzLink(host, port or HSFZ_DIAG_PORT, verbose)
-    if proto == "doip":
-        return DoipLink(host, port or DOIP_PORT, verbose)
-    raise LinkError(f"unknown ENET protocol '{proto}' (hsfz or doip)")
+        link = HsfzLink(host, port or HSFZ_DIAG_PORT, verbose)
+    elif proto == "doip":
+        link = DoipLink(host, port or DOIP_PORT, verbose)
+    else:
+        raise LinkError(f"unknown ENET protocol '{proto}' (hsfz or doip)")
+    link.announcement = announcement
+    return link
 
 
 def describe(found: List[Dict[str, Any]]) -> str:
