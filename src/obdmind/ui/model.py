@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime
+import json
 from typing import Any, Dict, List, Optional
 
 NA = "n/a"
@@ -281,8 +282,39 @@ def _title(v: Dict[str, Any]) -> str:
     return f"{year} {make} vehicle" if year else f"{make} vehicle"
 
 
+def _from_read_capture(cap: Dict[str, Any], keep_vin: bool) -> ReadView:
+    """A profile read's capture (api.Session._save_read_capture): its code report, with module names
+    taken from today's profile where the address still matches (names improve as modules are
+    identified)."""
+    report = json.loads(json.dumps(cap.get("codes") or {}))
+    pid, pname = str(cap.get("profile") or ""), ""
+    try:
+        from .. import profiles
+
+        prof = profiles.get(pid) if pid else None
+    except Exception:
+        prof = None
+    if prof:
+        pname = prof.name
+        names = {str(m["address"]): m.get("name") for m in prof.raw.get("modules") or [] if m.get("address")}
+        mods, renamed = report.get("modules") or {}, {}
+        for k, r in mods.items():
+            new = names.get(str((r or {}).get("address") or "-")) or k
+            if k == "generic OBD-II" or new in mods or new in renamed:
+                new = k                         # generic OBD-II shares the engine's address
+            renamed[new] = r
+        report["modules"] = renamed
+    bus = cap.get("bus")
+    return from_dtc_report(report, cap.get("vehicle") or {}, pid, pname, str(cap.get("link", "")),
+                           cap.get("duration_s"), keep_vin,
+                           bus.get("name", "") if isinstance(bus, dict) else str(bus or ""),
+                           adapter=cap.get("adapter"), battery_v=cap.get("battery_v"))
+
+
 def from_capture(cap: Dict[str, Any], keep_vin: bool = False) -> ReadView:
-    """From a scan capture (obdmind scan, or a saved capture file)."""
+    """From a saved capture: a scan (obdmind scan) or a profile read (obdmind report)."""
+    if cap.get("kind") == "profile-read":
+        return _from_read_capture(cap, keep_vin)
     v = cap.get("vehicle") or {}
     make = str(v.get("make") or "")
     view = ReadView(title=_title(v),

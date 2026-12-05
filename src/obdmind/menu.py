@@ -69,6 +69,10 @@ class Menu:
             except SystemExit as exc:      # a command that stops with a message
                 if exc.code not in (None, 0):
                     self.say(str(exc.code))
+            except Exception as exc:  # noqa: BLE001 - a bug in OBDMind: keep what is needed to fix it
+                from . import crash
+
+                crash.handle(exc, [f"(menu {choice})"], say=self.say)
             if choice != "6":
                 self.pause()
 

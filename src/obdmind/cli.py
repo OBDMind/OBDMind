@@ -247,6 +247,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except (ObdMindError, FileNotFoundError, PermissionError, KeyError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    except Exception as exc:  # noqa: BLE001 - a bug in OBDMind: keep what is needed to fix it
+        from . import crash
+
+        return crash.handle(exc, argv)
 
 
 def _dispatch(a: argparse.Namespace) -> int:

@@ -18,11 +18,16 @@ read can be compared with it.
 
 | Option | |
 |---|---|
-| `--from <capture.json>` | report from a saved scan, no vehicle needed (codes are described with today's tables) |
+| `--from <capture.json>` | report from a saved capture (a scan or a profile read), no vehicle needed (codes are described with today's tables, and a profile read's modules are named from today's profile) |
 | `--scan` | scan every address even when a profile matches |
 | `--out <file>` | where to write it (default `<vehicle>-<time>.html` in `reports/` of the repo when running from a checkout, otherwise `~/.obdmind/reports/`; `OBDMIND_REPORTS` overrides) |
 | `--no-open` | do not open the browser |
 | `--keep-vin` | show the full VIN (default: serial hidden, so the page can be shared) |
+
+An example from a real vehicle, a 2018 Corvette read through an OBDLink MX:
+[examples/report-corvette-c7.html](examples/report-corvette-c7.html)
+([view it in the browser](https://obdmind.github.io/OBDMind/examples/report-corvette-c7.html)).
+It was made with `--from` from the read's capture, so it shows today's module names.
 
 Making the report only reads; it never changes the vehicle. Each report is a dated file: keep
 them to compare before and after a repair.

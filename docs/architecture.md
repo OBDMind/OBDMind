@@ -23,6 +23,7 @@
 | `src/obdmind/links/` | `base.py` link interface and `Address`; `elm.py` OBDLink MX / ELM327; `enet.py` HSFZ, DoIP, discovery; `sim.py` simulator, recorder, replay |
 | `src/obdmind/protocols/` | `obd2.py` (generic OBD-II requests), `j1979.py` (its decoding tables: PIDs, readiness, mode 06 / 05 / 09), `uds.py` (UDS and KWP2000), `gmlan.py`, `isotp.py`, `dtc.py` |
 | `src/obdmind/safety.py` | request classification, `GuardedLink`, audit log |
+| `src/obdmind/crash.py` | crash reports: recent adapter traffic (in memory), the zip written when the CLI or menu hits an unexpected exception |
 | `src/obdmind/plans.py` | `Plan`, `Step`: make, save, load, approve, run |
 | `src/obdmind/profiles.py` | profile loading, `extends`, lookup by VIN |
 | `src/obdmind/validate.py` | `obdmind profiles --check` |
