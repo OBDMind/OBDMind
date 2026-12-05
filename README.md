@@ -13,7 +13,9 @@ Open-source vehicle diagnostics for people and AI agents.
 <img src="docs/report-example.png" width="660" alt="OBDMind trouble-code report: modules, codes, descriptions and their state">
 
 *The report from `obdmind report` ([details](docs/report.md)), here for the simulated GMC demo
-vehicle.*
+vehicle. A real one, from a 2018 Corvette:
+[view it in the browser](https://obdmind.github.io/OBDMind/examples/report-corvette-c7.html)
+or [download it](docs/examples/report-corvette-c7.html).*
 
 ## What it does
 
@@ -328,6 +330,7 @@ Yes. The code is MIT licensed, the vehicle profiles and code tables are public d
 | [Developer guide](docs/developer.md) | for developers (and their AI assistants): vocabulary, layers, common tasks, testing without a car |
 | [Architecture](docs/architecture.md) | layers, source map, design choices |
 | [Vehicle notes](docs/vehicle-notes.md) | what was learned on real vehicles |
+| [Crash reports](docs/crash-reports.md) | what OBDMind saves when it fails, what is in it, where to send it |
 | [Data and licensing](docs/licensing.md) | MIT code, CC0 profiles, manufacturer data stays private |
 | [Roadmap](docs/roadmap.md) | what comes next |
 

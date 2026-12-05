@@ -102,6 +102,25 @@ def test_profile_read_saves_a_capture_without_the_vin(obdmind_home):
     assert "WB10M1300RZ000001" not in text and "codes" in text
 
 
+def test_report_from_a_profile_read_capture(obdmind_home):
+    """--from takes a profile read's capture too, not only a scan's, and names modules from
+    today's profile."""
+    import json
+
+    with Session.open("sim:motorrad-demo", profile="bmw-motorrad-r1250gs") as s:
+        msgs = []
+        live = s.read_view(progress=msgs.append)
+    path = pathlib.Path([m for m in msgs if m.startswith("capture: ")][0][len("capture: "):])
+    cap = json.loads(path.read_text(encoding="utf-8"))
+    cap["codes"]["modules"]["module-60"] = cap["codes"]["modules"].pop("gateway")   # named since
+    view = model.from_capture(cap)
+    assert view.profile == "bmw-motorrad-r1250gs" and view.method == "code read (profile)"
+    assert sorted(m.name for m in view.modules) == sorted(m.name for m in live.modules)
+    assert sum(len(m.codes) for m in view.modules) == sum(len(m.codes) for m in live.modules)
+    assert view.vin == live.vin and view.bus == live.bus
+    assert "<html" in render(view).lower()
+
+
 def test_freeze_frame_read_and_decoded():
     from obdmind.links.sim import SimLink
     from obdmind.protocols.obd2 import Obd2

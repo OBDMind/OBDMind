@@ -12,7 +12,7 @@ from __future__ import annotations
 import pathlib
 from typing import Any, Dict, List, Optional
 
-from . import features, profiles
+from . import crash, features, profiles
 from .errors import ProfileError
 from .links import RecordingLink, open_link
 from .links.base import Address, Link
@@ -26,6 +26,7 @@ class Session:
                  audit: Optional[AuditLog] = None) -> None:
         self.link = link if isinstance(link, GuardedLink) else GuardedLink(link, audit)
         self.profile = profile
+        crash.set_link(self.link)
 
     @classmethod
     def open(cls, spec: str, profile: Optional[str] = None, record: Optional[str] = None,

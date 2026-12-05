@@ -24,3 +24,6 @@ reports/*
 # Captures (scans and reads): vehicle details, never committed
 captures/*
 !captures/README.md
+
+# Crash reports: zips for the developer (docs/crash-reports.md), never committed
+crash-reports/

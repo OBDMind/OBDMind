@@ -20,6 +20,7 @@ import os
 import pathlib
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
+from . import crash
 from .errors import NotAllowed
 from .links.base import Address, Link
 
@@ -76,6 +77,14 @@ class GuardedLink(Link):
     def bus(self) -> Optional[Dict[str, Any]]:
         return self.inner.bus
 
+    def _trace(self, addr: Address, data: bytes, answer: str) -> None:
+        link = self.inner
+        while link is not None:
+            if getattr(link, "traces_itself", False):
+                return
+            link = getattr(link, "inner", None)
+        crash.note(self.name, f"{data.hex(' ').upper()} to {addr.key()}", answer)
+
     @property
     def announced_vin(self) -> Optional[str]:
         return self.inner.announced_vin
@@ -113,7 +122,9 @@ class GuardedLink(Link):
             ans = self.inner.request(addr, data, timeout)
         except Exception as exc:
             self.audit.write("error", addr=addr.key(), request=data.hex(" ").upper(), why=why, error=str(exc))
+            self._trace(addr, data, f"error: {exc}")
             raise
+        self._trace(addr, data, ans.hex(" ").upper())
         if why != "read":
             self.audit.write("change", addr=addr.key(), request=data.hex(" ").upper(),
                              answer=ans.hex(" ").upper(), why=why)
@@ -125,7 +136,9 @@ class GuardedLink(Link):
             ans = self.inner.request_all(addr, data, timeout)
         except Exception as exc:
             self.audit.write("error", addr=addr.key(), request=data.hex(" ").upper(), why=why, error=str(exc))
+            self._trace(addr, data, f"error: {exc}")
             raise
+        self._trace(addr, data, " | ".join(f"{k}: {v.hex(' ').upper()}" for k, v in ans.items()))
         if why != "read":
             self.audit.write("change", addr=addr.key(), request=data.hex(" ").upper(),
                              answers={k: v.hex(" ").upper() for k, v in ans.items()}, why=why)

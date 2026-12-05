@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="OBDMind 0.1.0.dev0">
+<title>2018 Chevrolet Corvette Stingray Standard 1LT (6.2 L, Coupe): vehicle report</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2129; --muted: #6b7280; --line: #e5e7eb; --head: #f6f7f9;
+    --code-bg: #fff7ed; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161a; --fg: #e6e8eb; --muted: #9aa1ab; --line: #2b2f36; --head: #1c1f24;
+            --code-bg: #2a2118; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 28px 20px 40px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; }
+  .brand { color: var(--muted); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  h1 { font-size: 24px; margin: 4px 0 6px; }
+  .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .summary { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 140px; }
+  .tile b { display: block; font-size: 22px; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+       color: var(--muted); background: var(--head); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.module td { font-weight: 600; }
+  tr.module.quiet td { font-weight: 400; color: var(--muted); }
+  tr.code td { background: var(--code-bg); font-weight: 400; }
+  tr.code td.code { padding-left: 26px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+  .addr { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--muted); }
+  .count.zero { color: var(--ok); }
+  .count.some { color: var(--warn); }
+  .na { color: var(--muted); font-style: italic; }
+  .small { color: var(--muted); font-size: 12px; }
+  .noanswer { color: var(--bad); font-weight: 400; }
+  h2 { font-size: 18px; margin: 28px 0 4px; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+  h3 .code { font-family: ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 6px;
+             border-radius: 4px; }
+  h3 .addr { font-weight: 400; margin-left: 6px; }
+  table.freeze { max-width: 560px; }
+  table.tests td:nth-child(n+3) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); font-weight: 600; }
+  .muted { color: var(--muted); }
+  table.freeze td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
+  @media print { body { font-size: 12px; } main { padding: 0; } tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">OBDMind vehicle report</div>
+  <h1>2018 Chevrolet Corvette Stingray Standard 1LT (6.2 L, Coupe)</h1>
+  <div class="meta"><span>VIN 1G1YA2D71J5******</span><span>profile chevrolet-corvette-c7</span><span>adapter OBDLink MX BT r2.2, firmware STN1151 v4.0.2 (ELM327 v1.3a)</span><span>battery 11.9 V</span><span>bus ISO 15765-4 CAN 11-bit 500 kbps</span><span>read 2026-12-05 08:14</span></div>
+</header>
+
+<section class="summary">
+  <div class="tile"><b>10</b><span>modules answered</span></div>
+  <div class="tile"><b>0</b><span>trouble codes</span></div>
+  <div class="tile"><b>1</b><span>no response</span></div>
+</section>
+
+<table>
+  <thead><tr><th>Module / code</th><th>Address</th><th>Codes / description</th><th>State</th></tr></thead>
+  <tbody>
+    <tr class="module quiet"><td>generic OBD-II</td><td class="addr">obd</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>engine</td><td class="addr">can:7E0</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>body-control</td><td class="addr">can:241/641</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>chassis-control</td><td class="addr">can:7E3</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>module-242</td><td class="addr">can:242/642</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>brakes</td><td class="addr">can:243/643</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>telematics</td><td class="addr">can:24D/64D</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>infotainment</td><td class="addr">can:252/652</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>module-253</td><td class="addr">can:253/653</td><td><span class="noanswer">negative response to 0xA9: NRC 0x11 serviceNotSupported</span></td><td></td></tr>
+    <tr class="module quiet"><td>module-254</td><td class="addr">can:254/654</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+    <tr class="module quiet"><td>module-25f</td><td class="addr">can:25F/65F</td><td><span class="count zero">0 codes</span></td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>Freeze frame</h2>
+<p class="small">Readings the engine or emissions computer saved at the moment it stored a trouble code (generic OBD-II mode 02).</p>
+<p>No freeze frame is stored.</p>
+
+<h2>Readiness monitors</h2>
+<p class="small">Whether each emissions self-test has run to completion since the codes were last cleared, and during this drive cycle (generic OBD-II PIDs 01 and 41). Clearing codes resets them; they complete again over normal driving.</p>
+<h3>ECU <span class="addr">can:7E8</span> <span class="small">check-engine light off, 0 codes, spark ignition</span></h3>
+<table class="data">
+  <thead><tr><th>Monitor</th><th>Since codes cleared</th><th>This drive cycle</th></tr></thead>
+  <tbody>
+    <tr><td>misfire <span class="small">(continuous)</span></td><td><span class="ok">complete</span></td><td><span class="ok">complete</span></td></tr>
+    <tr><td>fuel system <span class="small">(continuous)</span></td><td><span class="ok">complete</span></td><td><span class="warn">not complete</span></td></tr>
+    <tr><td>comprehensive components <span class="small">(continuous)</span></td><td><span class="ok">complete</span></td><td><span class="ok">complete</span></td></tr>
+    <tr><td>catalyst</td><td><span class="ok">complete</span></td><td><span class="warn">not complete</span></td></tr>
+    <tr><td>evaporative system</td><td><span class="ok">complete</span></td><td><span class="warn">not complete</span></td></tr>
+    <tr><td>oxygen sensor</td><td><span class="ok">complete</span></td><td><span class="muted">disabled</span></td></tr>
+    <tr><td>oxygen sensor heater</td><td><span class="ok">complete</span></td><td><span class="muted">disabled</span></td></tr>
+    <tr><td>EGR / VVT system</td><td><span class="ok">complete</span></td><td><span class="muted">disabled</span></td></tr>
+  </tbody>
+</table>
+<p class="ok">All supported monitors are complete.</p>
+<h3>ECU <span class="addr">can:7EB</span> <span class="small">check-engine light off, 0 codes, spark ignition</span></h3>
+<table class="data">
+  <thead><tr><th>Monitor</th><th>Since codes cleared</th><th>This drive cycle</th></tr></thead>
+  <tbody>
+    <tr><td>comprehensive components <span class="small">(continuous)</span></td><td><span class="ok">complete</span></td><td><span class="na">not reported</span></td></tr>
+  </tbody>
+</table>
+<p class="small">Inspection programs differ. Most US programs accept at most one monitor not complete for model year 2001 and later (two for 1996 to 2000), and the light must be off.</p>
+
+<h2>On-board monitor tests</h2>
+<p class="small">The results and limits of the self-tests the engine computer last ran (generic OBD-II mode 06): oxygen sensors, catalyst, EVAP, EGR, misfire counts per cylinder. A result outside its limits points at the part even before a code is set. Tests numbered 80 and up are the manufacturer's own.</p>
+<p class="ok">65 test results, 0 outside their limits.</p>
+<table class="tests">
+  <thead><tr><th>Monitor</th><th>Test</th><th>Value</th><th>Min</th><th>Max</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>oxygen sensor, bank 1 sensor 1</td><td>rich to lean threshold voltage</td><td>0 mV</td><td>0 mV</td><td>0 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>lean to rich threshold voltage</td><td>0 mV</td><td>0 mV</td><td>0 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>low voltage for switch time</td><td>300.12 mV</td><td>300.12 mV</td><td>300.12 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>high voltage for switch time</td><td>600.362 mV</td><td>600.362 mV</td><td>600.362 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>rich to lean switch time</td><td>41 ms</td><td>0 ms</td><td>254 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>lean to rich switch time</td><td>31 ms</td><td>0 ms</td><td>240 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 91</td><td>-29 ms</td><td>-32768 ms</td><td>680 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 92</td><td>-21 ms</td><td>-32768 ms</td><td>680 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>oxygen sensor, bank 1 sensor 2</td><td>manufacturer test 8B</td><td>793.366 mV</td><td>790.438 mV</td><td>7995.27 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 8C</td><td>15.982 mV</td><td>0 mV</td><td>100.04 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 91</td><td>419.07 mV</td><td>0 mV</td><td>450.18 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 92</td><td>406.504 mV</td><td>350.14 mV</td><td>7995.27 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 93</td><td>0.43</td><td>0</td><td>8</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 94</td><td>0.25</td><td>0</td><td>8</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>oxygen sensor, bank 2 sensor 1</td><td>rich to lean threshold voltage</td><td>0 mV</td><td>0 mV</td><td>0 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>lean to rich threshold voltage</td><td>0 mV</td><td>0 mV</td><td>0 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>low voltage for switch time</td><td>300.12 mV</td><td>300.12 mV</td><td>300.12 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>high voltage for switch time</td><td>600.362 mV</td><td>600.362 mV</td><td>600.362 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>rich to lean switch time</td><td>51 ms</td><td>0 ms</td><td>254 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>lean to rich switch time</td><td>33 ms</td><td>0 ms</td><td>240 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 91</td><td>47 ms</td><td>-32768 ms</td><td>680 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 92</td><td>-35 ms</td><td>-32768 ms</td><td>680 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>oxygen sensor, bank 2 sensor 2</td><td>manufacturer test 8B</td><td>792.39 mV</td><td>790.438 mV</td><td>7995.27 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 8C</td><td>4.27 mV</td><td>0 mV</td><td>100.04 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 91</td><td>414.312 mV</td><td>0 mV</td><td>450.18 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 92</td><td>477.63 mV</td><td>350.14 mV</td><td>7995.27 mV</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 93</td><td>0.54</td><td>0</td><td>8</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test 94</td><td>0.23</td><td>0</td><td>8</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>catalyst, bank 1</td><td>manufacturer test A0</td><td>0.9989</td><td>0.3498</td><td>3.9998</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>catalyst, bank 2</td><td>manufacturer test A0</td><td>0.9989</td><td>0.3498</td><td>3.9998</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>VVT, bank 1</td><td>manufacturer test B0</td><td>0 counts</td><td>0 counts</td><td>100 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>evaporative system (0.090 inch leak)</td><td>manufacturer test C0</td><td>0.8 L</td><td>0 L</td><td>11 L</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test C1</td><td>0 ms</td><td>0 ms</td><td>0 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>evaporative system (0.020 inch leak)</td><td>manufacturer test C8</td><td>0.0078</td><td>0</td><td>0.5977</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test C9</td><td>0.0156</td><td>0</td><td>0.7266</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test CA</td><td>0 counts</td><td>0 counts</td><td>1 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test CB</td><td>0 counts</td><td>0 counts</td><td>1 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>purge flow</td><td>manufacturer test C4</td><td>40000 ms</td><td>40000 ms</td><td>6553500 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test C5</td><td>142 inH2O</td><td>-8192 inH2O</td><td>2490.75 inH2O</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test C6</td><td>900 ms</td><td>0 ms</td><td>60000 ms</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test C7</td><td>6.012 L</td><td>6 L</td><td>65.535 L</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>oxygen sensor heater, bank 1 sensor 1</td><td>manufacturer test D2</td><td>0 counts</td><td>0 counts</td><td>8 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test D3</td><td>0.459</td><td>-2.259</td><td>2.973</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>oxygen sensor heater, bank 1 sensor 2</td><td>manufacturer test D2</td><td>0 counts</td><td>0 counts</td><td>8 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test D3</td><td>0.491</td><td>-1.886</td><td>3.266</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>oxygen sensor heater, bank 2 sensor 1</td><td>manufacturer test D2</td><td>0 counts</td><td>0 counts</td><td>8 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test D3</td><td>0.37</td><td>-2.259</td><td>2.973</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>oxygen sensor heater, bank 2 sensor 2</td><td>manufacturer test D2</td><td>0 counts</td><td>0 counts</td><td>8 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>manufacturer test D3</td><td>0.696</td><td>-1.886</td><td>3.266</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 1</td><td>misfire count, average of the last 10 drive cycles</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>2 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 2</td><td>misfire count, average of the last 10 drive cycles</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 3</td><td>misfire count, average of the last 10 drive cycles</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 4</td><td>misfire count, average of the last 10 drive cycles</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 5</td><td>misfire count, average of the last 10 drive cycles</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>1 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 6</td><td>misfire count, average of the last 10 drive cycles</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>1 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 7</td><td>misfire count, average of the last 10 drive cycles</td><td>1 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>1 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td>misfire, cylinder 8</td><td>misfire count, average of the last 10 drive cycles</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+    <tr><td></td><td>misfire count, last or current drive cycle</td><td>0 counts</td><td>0 counts</td><td>65535 counts</td><td><span class="ok">pass</span></td></tr>
+  </tbody>
+</table>
+
+<h2>Oxygen sensor tests</h2>
+<p class="small">Oxygen sensor test results on older vehicle buses (generic OBD-II mode 05).</p>
+<p class="na">Not used on CAN vehicles: their oxygen sensor results are part of the on-board monitor tests above.</p>
+
+<h2>Current data</h2>
+<p class="small">One reading of every value the emissions computers report (generic OBD-II mode 01), taken while making this report.</p>
+<h3>ECU <span class="addr">can:7E8</span></h3>
+<table class="freeze">
+  <thead><tr><th>Reading</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>fuel system status</td><td>not reported</td></tr>
+    <tr><td>engine load</td><td>0%</td></tr>
+    <tr><td>coolant temperature</td><td>62.6°F</td></tr>
+    <tr><td>short-term fuel trim, bank 1</td><td>-100%</td></tr>
+    <tr><td>long-term fuel trim, bank 1</td><td>-7%</td></tr>
+    <tr><td>short-term fuel trim, bank 2</td><td>-100%</td></tr>
+    <tr><td>long-term fuel trim, bank 2</td><td>-8.6%</td></tr>
+    <tr><td>fuel pressure</td><td>0 psi</td></tr>
+    <tr><td>intake manifold pressure</td><td>14.5 psi</td></tr>
+    <tr><td>engine speed</td><td>0 rpm</td></tr>
+    <tr><td>vehicle speed</td><td>0 mph</td></tr>
+    <tr><td>ignition timing advance</td><td>0° before TDC</td></tr>
+    <tr><td>intake air temperature</td><td>64.4°F</td></tr>
+    <tr><td>mass air flow</td><td>0 g/s</td></tr>
+    <tr><td>throttle position</td><td>32.2%</td></tr>
+    <tr><td>oxygen sensors present</td><td>bank 1 sensor 1, bank 1 sensor 2, bank 2 sensor 1, bank 2 sensor 2</td></tr>
+    <tr><td>oxygen sensor 1 voltage</td><td>1.275 V</td></tr>
+    <tr><td>oxygen sensor 2 voltage</td><td>1.275 V</td></tr>
+    <tr><td>oxygen sensor 5 voltage</td><td>1.275 V</td></tr>
+    <tr><td>oxygen sensor 6 voltage</td><td>1.275 V</td></tr>
+    <tr><td>OBD standard</td><td>JOBD and OBD-II</td></tr>
+    <tr><td>run time since start</td><td>0 s</td></tr>
+    <tr><td>distance with MIL on</td><td>0 mi</td></tr>
+    <tr><td>fuel rail pressure</td><td>1.5 psi</td></tr>
+    <tr><td>commanded evaporative purge</td><td>0%</td></tr>
+    <tr><td>fuel level</td><td>57.6%</td></tr>
+    <tr><td>warm-ups since codes cleared</td><td>246</td></tr>
+    <tr><td>distance since codes cleared</td><td>4412 mi</td></tr>
+    <tr><td>evaporative system vapor pressure</td><td>0 Pa</td></tr>
+    <tr><td>barometric pressure</td><td>14.4 psi</td></tr>
+    <tr><td>catalyst temperature, bank 1 sensor 1</td><td>64.4°F</td></tr>
+    <tr><td>catalyst temperature, bank 2 sensor 1</td><td>64.4°F</td></tr>
+    <tr><td>control module voltage</td><td>0.323 V</td></tr>
+    <tr><td>absolute load</td><td>0%</td></tr>
+    <tr><td>commanded air-fuel equivalence ratio (lambda)</td><td>0.178</td></tr>
+    <tr><td>relative throttle position</td><td>22%</td></tr>
+    <tr><td>ambient air temperature</td><td>64.4°F</td></tr>
+    <tr><td>absolute throttle position B</td><td>32.2%</td></tr>
+    <tr><td>accelerator pedal position D</td><td>19.6%</td></tr>
+    <tr><td>accelerator pedal position E</td><td>9.8%</td></tr>
+    <tr><td>commanded throttle actuator</td><td>16.5%</td></tr>
+    <tr><td>fuel type</td><td>gasoline</td></tr>
+  </tbody>
+</table>
+<h3>ECU <span class="addr">can:7EB</span></h3>
+<table class="freeze">
+  <thead><tr><th>Reading</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>control module voltage</td><td>0.331 V</td></tr>
+  </tbody>
+</table>
+<p class="small">Also supported by can:7E8, not decoded by OBDMind: PID 4F, 68, 6D.</p>
+
+<h2>Vehicle information</h2>
+<p class="small">What the emissions computers report about themselves (generic OBD-II mode 09): software calibration, its check number, and how often each monitor has run in normal driving.</p>
+<h3>ECU <span class="addr">can:7E8</span> ECM-EngineControl</h3>
+<table class="freeze">
+  <thead><tr><th>Item</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Calibration ID</td><td>12688228</td></tr>
+    <tr><td>Calibration ID</td><td>12685887</td></tr>
+    <tr><td>Calibration ID</td><td>12685875</td></tr>
+    <tr><td>Calibration ID</td><td>12667480</td></tr>
+    <tr><td>Calibration ID</td><td>12675136</td></tr>
+    <tr><td>Calibration ID</td><td>12675149</td></tr>
+    <tr><td>Calibration ID</td><td>12675157</td></tr>
+    <tr><td>Calibration ID</td><td>12675153</td></tr>
+    <tr><td>Calibration verification number</td><td>00007B8E</td></tr>
+    <tr><td>Calibration verification number</td><td>000077F7</td></tr>
+    <tr><td>Calibration verification number</td><td>00001690</td></tr>
+    <tr><td>Calibration verification number</td><td>0000F46E</td></tr>
+    <tr><td>Calibration verification number</td><td>00008275</td></tr>
+    <tr><td>Calibration verification number</td><td>00009ED0</td></tr>
+    <tr><td>Calibration verification number</td><td>0000FB42</td></tr>
+    <tr><td>Calibration verification number</td><td>0000AE16</td></tr>
+    <tr><td>Drive cycles meeting the OBD monitoring conditions</td><td>246</td></tr>
+    <tr><td>Ignition cycles</td><td>439</td></tr>
+  </tbody>
+</table>
+<p class="small">In-use performance: how many times each monitor completed, against the drives in which it could have run.</p>
+<table class="freeze">
+  <thead><tr><th>Monitor</th><th>Completed</th><th>Conditions met</th><th>Ratio</th></tr></thead>
+  <tbody>
+    <tr><td>catalyst, bank 1</td><td>242</td><td>246</td><td>0.98</td></tr>
+    <tr><td>catalyst, bank 2</td><td>242</td><td>246</td><td>0.98</td></tr>
+    <tr><td>oxygen sensor, bank 1</td><td>254</td><td>246</td><td>1.03</td></tr>
+    <tr><td>oxygen sensor, bank 2</td><td>254</td><td>246</td><td>1.03</td></tr>
+    <tr><td>EGR / VVT</td><td>294</td><td>246</td><td>1.20</td></tr>
+    <tr><td>secondary air</td><td>0</td><td>0</td><td>-</td></tr>
+    <tr><td>evaporative system</td><td>67</td><td>95</td><td>0.71</td></tr>
+    <tr><td>secondary oxygen sensor, bank 1</td><td>242</td><td>246</td><td>0.98</td></tr>
+    <tr><td>secondary oxygen sensor, bank 2</td><td>242</td><td>246</td><td>0.98</td></tr>
+  </tbody>
+</table>
+<h3>ECU <span class="addr">can:7EB</span> CHCM-ChassisCtrl</h3>
+<table class="freeze">
+  <thead><tr><th>Item</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Calibration ID</td><td>84152085</td></tr>
+    <tr><td>Calibration ID</td><td>84367572</td></tr>
+    <tr><td>Calibration ID</td><td>84312204</td></tr>
+    <tr><td>Calibration ID</td><td>23148384</td></tr>
+    <tr><td>Calibration ID</td><td>23314434</td></tr>
+    <tr><td>Calibration ID</td><td>84112268</td></tr>
+    <tr><td>Calibration ID</td><td>23314490</td></tr>
+    <tr><td>Calibration verification number</td><td>0000CE16</td></tr>
+    <tr><td>Calibration verification number</td><td>00002AD3</td></tr>
+    <tr><td>Calibration verification number</td><td>00000AF6</td></tr>
+    <tr><td>Calibration verification number</td><td>0000B9B2</td></tr>
+    <tr><td>Calibration verification number</td><td>0000F6D2</td></tr>
+    <tr><td>Calibration verification number</td><td>00002C6A</td></tr>
+    <tr><td>Calibration verification number</td><td>0000C269</td></tr>
+  </tbody>
+</table>
+
+
+<footer>
+  Read-only: making this report changed nothing on the vehicle. "n/a": no description known for
+  this code yet. Descriptions come from OBDMind's code tables (and your own notes or private data,
+  where shown). Generated by OBDMind 0.1.0.dev0.
+</footer>
+</main>
+</body>
+</html>

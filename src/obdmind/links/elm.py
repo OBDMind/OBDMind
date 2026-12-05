@@ -29,6 +29,7 @@ import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
+from .. import crash
 from ..errors import BusError, LinkError, NoResponse
 from ..protocols import isotp
 from .base import Address, Link
@@ -105,6 +106,7 @@ def _check_errors(lines: List[str], addr: Any) -> None:
 class ElmLink(Link):
     name = "mx"
     schemes = frozenset({"obd", "can", "bmw"})
+    traces_itself = True      # command() keeps the raw adapter traffic for crash reports
 
     def __init__(self, port: Any, baud: int = 115200, verbose: bool = False) -> None:
         """port: a COM port name ('COM12') or an already-open serial-like object
@@ -150,12 +152,14 @@ class ElmLink(Link):
                 if buf.rstrip().endswith(b">"):
                     break
         else:
+            crash.note("mx", cmd, f"(no prompt within {wait:.1f} s) {buf[-80:]!r}")
             self._interrupt()
             raise LinkError(f"adapter did not finish '{cmd}' within {wait:.1f} s")
         text = buf.decode("ascii", "replace").replace("\n", "\r").rstrip().rstrip(">")
         lines = [ln.strip() for ln in text.split("\r") if ln.strip()]
         if lines and lines[0].replace(" ", "") == cmd.replace(" ", ""):
             lines = lines[1:]  # echo still on (right after ATZ)
+        crash.note("mx", cmd, " | ".join(lines))
         if self.verbose:
             print(f"    [mx] {cmd} -> {' | '.join(lines)}")
         return lines

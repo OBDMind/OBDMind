@@ -126,6 +126,7 @@ before sharing.
 | `~/.obdmind/plans/` | plans |
 | `~/.obdmind/reports/` | HTML reports (`reports/` of the repo when running from a checkout) |
 | `~/.obdmind/audit.jsonl` | every change sent and every refused request |
+| `crash-reports/` (next to `reports/`) | a zip saved when OBDMind itself fails, to email for a fix ([Crash reports](crash-reports.md)) |
 
 `OBDMIND_HOME` moves all of them; `OBDMIND_REPORTS` moves reports only; `OBDMIND_PROFILES` and
 `OBDMIND_DATA` add profile and manufacturer-data folders.
