@@ -29,13 +29,13 @@ class Tools:
     def _s(self) -> Session:
         if not self.session:
             if not self.default_link:
-                raise ObdMindError("not connected: call connect first (e.g. link='mx:COM12')")
+                raise ObdMindError("not connected: call connect first (e.g. link='mx:auto')")
             self.connect(self.default_link, self.default_profile)
         assert self.session
         return self.session
 
     def connect(self, link: str, profile: Optional[str] = None) -> Dict[str, Any]:
-        """Open a link to the vehicle. link: 'mx:COM12' (OBDLink MX), 'enet:auto' (BMW ENET cable),
+        """Open a link to the vehicle. link: 'mx:auto' (OBDLink MX), 'enet:auto' (BMW ENET cable),
         'sim:demo' (simulated car). profile: optional profile id from list_profiles."""
         if self.session:
             self.session.close()
@@ -99,6 +99,13 @@ class Tools:
         """Read trouble codes from generic OBD-II and every module in the profile."""
         return self._s().scan_dtcs(modules, generic)
 
+    def read_freeze_frame(self) -> Dict[str, Any]:
+        """Generic OBD-II freeze frame (mode 02): the readings an engine or emissions ECU saved when
+        it stored a code (engine speed, load, coolant temperature, fuel trims, speed...), with the
+        code that caused it. "shown" is the value in the user's units; value / unit are metric.
+        scan_dtcs and scan_vehicle include the same data (without "shown")."""
+        return self._s().read_freeze_frame()
+
     def read_did(self, module: str, did: str) -> Dict[str, Any]:
         """Read one UDS data identifier (hex, e.g. 'F190') from a module name or address ('bmw:12')."""
         return self._s().read_did(module, int(did, 16))
@@ -152,7 +159,7 @@ def build_server(tools: Tools) -> Any:
 
     server = Server("OBDMind", instructions=INSTRUCTIONS)
     for name in ("connect", "list_profiles", "use_profile", "identify", "decode_vin", "explain_codes", "scan_vehicle", "discover_modules", "module_ident",
-                 "scan_dtcs", "read_did", "send_read_request", "service_status", "service_reset_parameters",
+                 "scan_dtcs", "read_freeze_frame", "read_did", "send_read_request", "service_status", "service_reset_parameters",
                  "plan_service_reset", "plan_clear_dtcs"):
         server.tool()(getattr(tools, name))
     return server

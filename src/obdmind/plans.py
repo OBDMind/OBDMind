@@ -52,7 +52,7 @@ class Plan:
     def describe(self) -> str:
         lines = [f"Plan {self.id}: {self.title}", f"  vehicle: {self.vehicle}",
                  f"  created by {self.created_by} at {self.created}",
-                 f"  recipe verified on a real vehicle: {'yes' if self.verified else 'NO'}"]
+                 f"  recipe tested on this model: {'yes' if self.verified else 'NO (see notes)'}"]
         if self.notes:
             lines.append(f"  notes: {self.notes}")
         for i, s in enumerate(self.steps, 1):

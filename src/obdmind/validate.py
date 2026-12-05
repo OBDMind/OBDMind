@@ -164,6 +164,9 @@ def check_all(dirs: Optional[List[pathlib.Path]] = None) -> Dict[str, List[str]]
             if errs:
                 problems[str(p)] = errs
     plain = {i: r for i, (r, _) in raws.items()}
+    if dirs:            # profiles checked on their own may extend shipped ones (e.g. a scan draft)
+        for i, (r, _) in profiles._raw_profiles().items():
+            plain.setdefault(i, r)
     for pid, (raw, p) in raws.items():
         try:
             resolved = profiles._resolve(pid, plain, [])

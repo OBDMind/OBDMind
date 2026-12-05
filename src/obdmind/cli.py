@@ -1,7 +1,7 @@
 """OBDMind command line.
 
-    obdmind --link mx:COM12 identify
-    obdmind --link mx:COM12 dtc
+    obdmind --link mx:auto identify
+    obdmind --link mx:auto dtc
     obdmind --link enet:auto --profile bmw-motorrad-r1250gs service status
     obdmind --profile bmw-motorrad-r1250gs service plan date=2027-06-01 km=10000
     obdmind --link enet:auto plan run [<plan-id>]        (shows every byte, asks you to type yes)
@@ -98,7 +98,7 @@ def _ensure_link(a: argparse.Namespace) -> None:
     if a.link:
         return
     if not sys.stdin.isatty() or a.json:
-        raise SystemExit("this command needs --link (e.g. --link mx:COM12, --link enet:auto, --link sim:demo)")
+        raise SystemExit("this command needs --link (e.g. --link mx:auto, --link enet:auto, --link sim:demo)")
     from .links import choose
 
     print("looking for adapters ...", file=sys.stderr)
@@ -150,7 +150,7 @@ def _confirm_and_run(plan: Plan, a: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="obdmind", description="OBDMind: vehicle diagnostics for people and AI agents.")
     p.add_argument("--version", action="version", version=f"obdmind {__version__}")
-    p.add_argument("--link", default=os.environ.get("OBDMIND_LINK"), help="default $OBDMIND_LINK; mx:COM12 | elm:COM5@38400 | enet:auto | enet:<ip>[:doip] | sim:demo | sim:<file>")
+    p.add_argument("--link", default=os.environ.get("OBDMIND_LINK"), help="default $OBDMIND_LINK; mx:auto | mx:<port> | elm:<port>@38400 | enet:auto | enet:<ip>[:doip] | sim:demo | sim:<file>")
     p.add_argument("--profile", help="vehicle profile id (see 'obdmind profiles')")
     p.add_argument("--record", help="write every exchange to this .jsonl file (replay with --link sim:<file>)")
     p.add_argument("--offline", action="store_true",
@@ -159,7 +159,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--verbose", action="store_true", help="show adapter traffic")
     p.add_argument("--units", choices=["us", "metric"],
                    help="units shown: us (miles, default) or metric (km); also OBDMIND_UNITS")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd")      # no command: the menu
+    sub.add_parser("menu", help="a menu of the common tasks (also: obdmind with no command)")
 
     sub.add_parser("ports", help="list serial ports (the MX is a Bluetooth COM port)")
     sp = sub.add_parser("profiles", help="list vehicle profiles, or show one")
@@ -249,6 +250,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 
 def _dispatch(a: argparse.Namespace) -> int:
+    if a.cmd in (None, "menu"):
+        from . import menu
+
+        return menu.main(a.link)
     if a.cmd == "report" and a.from_file:
         from .ui import model
 

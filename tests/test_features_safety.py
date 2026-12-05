@@ -35,7 +35,7 @@ def test_reads_pass_changes_are_refused():
 
 def test_motorrad_service_status_and_reset_plan(obdmind_home):
     with Session.open("sim:motorrad-demo", profile="bmw-motorrad-r1250gs") as s:
-        assert s.identify()["vin"] == "WB10J0000RZ000001"
+        assert s.identify()["vin"] == "WB10M1300RZ000001"
         st = s.service_status()
         assert st["next service date"]["value"] == "2026-06-15"
         assert st["distance to service"]["value"] == 8000
@@ -80,7 +80,21 @@ def test_mcp_tools_have_no_way_to_send_changes():
     assert Plan.load(out["plan_id"]).approved_by is None
     with pytest.raises(PermissionError):
         t.send_read_request("engine", "2E E1 2D 27 10")
-    assert t.read_did("engine", "F190")["ascii"] == "WB10J0000RZ000001"
+    assert t.read_did("engine", "F190")["ascii"] == "WB10M1300RZ000001"
+
+
+def test_mcp_reads_the_freeze_frame(monkeypatch):
+    monkeypatch.setenv("OBDMIND_UNITS", "us")
+    t = Tools()
+    t.connect("sim:demo")
+    (f,) = t.read_freeze_frame()["freeze_frames"]
+    assert f["code"] == "P0420" and "Catalytic converter" in f["description"]
+    speed = next(v for v in f["values"] if v["pid"] == "0D")
+    assert (speed["value"], speed["unit"], speed["shown"]) == (72, "km/h", "45 mph")
+    generic = t.scan_dtcs()["modules"]["generic OBD-II"]
+    assert [x["code"] for x in generic["freeze_frames"]] == ["P0420"]
+    t.connect("sim:gmc-demo")
+    assert t.read_freeze_frame() == {"freeze_frames": [], "note": "No freeze frame is stored (no ECU holds one for frame 0)."}
 
 
 def test_cli_dtc_and_plan(capsys):
@@ -108,7 +122,7 @@ def test_mcp_server_end_to_end():
         return names, res
 
     names, res = asyncio.run(go())
-    assert {"scan_dtcs", "plan_service_reset", "send_read_request"} <= names
+    assert {"scan_dtcs", "read_freeze_frame", "plan_service_reset", "send_read_request"} <= names
     assert not any("run" in n or "write" in n or "execute" in n for n in names)
     assert "8000" in str(res)
 

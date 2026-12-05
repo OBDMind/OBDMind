@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../schema.json
+# GM vehicles (Chevrolet, GMC, Buick, Cadillac) on GM's "Global B" electrical architecture, about
+# 2020 on (full-size trucks and SUVs first): UDS on 29-bit CAN identifiers (18DAxxF1, answers on
+# 18DAF1xx); nothing answers on the 11-bit 7DF / 7E0 identifiers.
+#
+# This is the shared level, like gm-global-a. Seen on a 2024 GMC Sierra HD (2026-12-04): engine
+# computer at 0x11 (VIN in 22 F190), transmission at 0x18; codes read with UDS 19 02. No recipe has
+# been tested on Global B yet: a code clear here is the standard UDS one (14 FF FF FF), expected
+# but not confirmed. Generic OBD-II (mode 04) clears the emissions codes on any of them.
+#
+# Model years are only a guide (see gm-global-a).
+id: gm-global-b
+name: GM Global B (UDS on 29-bit CAN, about 2020 on)
+make: gm
+family: true
+verified: false
+links: [mx, sim]
+match:
+  wmi: [1G1, 1G4, 1G6, 1GC, 1GK, 1GN, 1GT, 1GY, 2G1, 2G4, 2GK, 2GN, 2GT, 3G1, 3GC, 3GK, 3GN, 3GT, KL4, KL7, KL8]
+  years: [2020, 2100]
+modules:
+  - {name: engine, address: "can:18DA11F1", protocol: uds, description: engine computer (ECM)}
+  - {name: transmission, address: "can:18DA18F1", protocol: uds, description: transmission (TCM)}

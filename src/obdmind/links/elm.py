@@ -25,6 +25,7 @@ extended addressing). Longer writes need manual ISO-TP transmit (planned).
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -114,9 +115,20 @@ class ElmLink(Link):
             try:
                 self.ser = serial.Serial(port, baud, timeout=0.05)
             except serial.SerialException as exc:
+                from .choose import port_name
+
+                name = port_name(port)
+                if name or "semaphore timeout" in str(exc).lower():
+                    # Windows' answer when the Bluetooth device does not respond to the connection
+                    raise LinkError(
+                        f"{port} ({name or 'Bluetooth'}) did not connect: the adapter is asleep, out of "
+                        "range, or connected to another device (a phone app). Start the engine or turn "
+                        "the ignition on, press the adapter's button or plug it in again, close other "
+                        f"apps using it, then try again. ({exc})") from exc
                 raise LinkError(f"cannot open {port}: {exc}") from exc
         else:
             self.ser = port
+        self.port_spec = port
         self.verbose = verbose
         self.state: Dict[str, str] = {}
         self.device = ""
@@ -125,6 +137,8 @@ class ElmLink(Link):
     # -- low level ------------------------------------------------------------------------------
     def command(self, cmd: str, wait: float = 3.0) -> List[str]:
         """Send one line, return the reply lines (prompt removed)."""
+        if not cmd.strip():
+            raise LinkError("empty command refused: the adapter would repeat its last command")
         self.ser.reset_input_buffer()
         self.ser.write((cmd + "\r").encode("ascii"))
         buf = b""
@@ -136,6 +150,7 @@ class ElmLink(Link):
                 if buf.rstrip().endswith(b">"):
                     break
         else:
+            self._interrupt()
             raise LinkError(f"adapter did not finish '{cmd}' within {wait:.1f} s")
         text = buf.decode("ascii", "replace").replace("\n", "\r").rstrip().rstrip(">")
         lines = [ln.strip() for ln in text.split("\r") if ln.strip()]
@@ -144,6 +159,21 @@ class ElmLink(Link):
         if self.verbose:
             print(f"    [mx] {cmd} -> {' | '.join(lines)}")
         return lines
+
+    def _interrupt(self) -> None:
+        """Stop whatever the adapter is sending (any character does; it answers STOPPED and a
+        prompt), so it is not left streaming bus traffic into the serial link. A space, never a
+        carriage return: on an idle ELM327 an empty line repeats the last command (which could be
+        a clear from a plan), while a space is ignored."""
+        try:
+            self.ser.write(b" ")
+            end = time.monotonic() + 1.0
+            buf = b""
+            while time.monotonic() < end and not buf.rstrip().endswith(b">"):
+                buf += self.ser.read(256)
+            self.ser.reset_input_buffer()
+        except Exception:  # noqa: BLE001 - best effort
+            pass
 
     def _set(self, key: str, cmd: str) -> None:
         """Send a setting only when it changes."""
@@ -167,13 +197,26 @@ class ElmLink(Link):
             self.command(c)
         self.state["sp"] = "ATSP6"
         self.state["caf"] = "ATCAF1"
-        self.device = " ".join(self.command("ATI"))
-        try:
-            sti = self.command("STI")
-            if sti and sti[-1] != "?":
-                self.device = " ".join(sti)
-        except LinkError:
-            pass
+        # Who the adapter is: ATI the ELM327 version it emulates; STN adapters (OBDLink) also answer
+        # STI (firmware) and STDI (hardware). Others answer '?' to the ST commands.
+        self.identity: Dict[str, str] = {}
+        ati = " ".join(self.command("ATI"))
+        if ati:
+            self.identity["elm"] = ati
+        for key, cmd in (("firmware", "STI"), ("hardware", "STDI")):
+            try:
+                lines = self.command(cmd)
+            except LinkError:
+                continue
+            if lines and lines[-1] not in ("?", "OK", "NO DATA") and "ERROR" not in lines[-1]:
+                self.identity[key] = " ".join(lines)
+        if isinstance(self.port_spec, str):
+            from .choose import port_name
+
+            name = port_name(self.port_spec)
+            if name:
+                self.identity["paired name"] = name
+        self.device = self.identity.get("firmware") or ati
         cea = self.command("ATCEA")     # extended addressing in the adapter (ELM327 v1.4 and later)
         if cea and cea[-1] == "?":
             self.state["no_cea"] = True  # do it here instead: _request_ext_raw
@@ -206,7 +249,7 @@ class ElmLink(Link):
             *done, buf = buf.replace(b"\n", b"\r").split(b"\r")
             for ln in done:
                 got += _frames([ln.decode("ascii", "replace")], rx, first)
-        self.ser.write(b"\r")                       # any character stops monitoring
+        self.ser.write(b" ")                        # any character stops monitoring; never a bare CR (repeats)
         stop_end = time.monotonic() + 2.0
         tail = b""
         while time.monotonic() < stop_end and not tail.rstrip().endswith(b">"):
@@ -389,6 +432,19 @@ class ElmLink(Link):
         return self._parse(addr, answered, None)
 
     @property
+    def adapter(self) -> Optional[Dict[str, str]]:
+        return dict(self.identity) or None
+
+    def battery_voltage(self) -> Optional[float]:
+        """ATRV: the adapter's own reading of the OBD port supply ("12.2V")."""
+        try:
+            lines = self.command("ATRV")
+        except LinkError:
+            return None
+        m = re.search(r"(\d+(?:\.\d+)?)\s*V", " ".join(lines), re.I)
+        return float(m.group(1)) if m else None
+
+    @property
     def bus(self) -> Optional[Dict[str, Any]]:
         p = self.state.get("bus")
         if p:
@@ -499,6 +555,10 @@ class ElmLink(Link):
             lines = self.command((bytes([len(data)]) + data).hex().upper(), wait=timeout + 3.0)
         finally:
             self._set("caf", "ATCAF1")
+            # Back to automatic receive filtering: on the STN (OBDLink MX) a plain ATCRA after
+            # ATCF / ATCM leaves no filter at all, and the next request drowns in bus traffic.
+            self.command("ATAR")
+            self.state.pop("cra", None)
         frames: List[Tuple[int, bytes]] = []
         for ln in lines:
             up = ln.upper()
@@ -528,6 +588,7 @@ class ElmLink(Link):
         return out
 
     def close(self) -> None:
+        self._interrupt()
         try:
             self.ser.close()
         except Exception:  # noqa: BLE001 - closing must not raise

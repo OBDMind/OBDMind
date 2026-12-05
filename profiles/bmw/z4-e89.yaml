@@ -5,14 +5,16 @@
 # through an OBDLink MX (ELM327 v1.3a mode, extended addressing done by obdmind), which also found
 # the modules listed by address. Every module there answered 18 02 FF FF.
 id: bmw-z4-e89
+extends: bmw-cars-dcan        # shared BMW car recipes (engine code clear)
 name: BMW Z4 E89 (2009-2016)
 make: bmw
 verified: false              # profile as a whole: service reset not done yet
 links: [mx, sim]
 match:
   wmi: [WBA, WBS]
+  vin: "^WB[AS]L"            # VIN characters 4-7 are BMW's type code; E89 Z4 codes start with L
   years: [2009, 2016]
-  model: "^Z4$"              # online VIN decoding (NHTSA vPIC); offline, any 2009-2016 BMW matches
+  model: "^Z4$"              # online VIN decoding (NHTSA vPIC), when known
 scan: {scheme: bmw, from: 0x00, to: 0xFF}
 notes: >-
   Nothing answered at bmw:2B (where an E89 electric parking brake module was expected) in any scan
@@ -21,8 +23,7 @@ notes: >-
 modules:
   - {name: jbe,   address: "bmw:00", protocol: kwp, dtc_request: "18 00 FF 00", verified: true,  description: "junction box / central gateway"}
   - {name: acsm,  address: "bmw:01", protocol: kwp, dtc_request: "18 00 FF 00", verified: true,  description: "crash safety / airbags"}
-  - {name: dme,   address: "bmw:12", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "engine (N20, MEVD17.2)",
-     clear_request: "14 FF FF", clear_verified: true}    # BMW KWP clear (all codes): 54 FF FF, 2026-12-04
+  - {name: dme,   address: "bmw:12", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "engine (N20, MEVD17.2)"}   # code clear: from bmw-cars-dcan, tested here
   - {name: egs,   address: "bmw:18", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "transmission"}
   - {name: dsc,   address: "bmw:29", protocol: kwp, dtc_request: "18 02 FF FF", verified: true,  description: "stability control / ABS"}
   - {name: eps,   address: "bmw:30", protocol: kwp, dtc_request: "18 00 FF 00", verified: true,  description: "electric power steering"}

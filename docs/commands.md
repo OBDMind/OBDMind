@@ -6,12 +6,15 @@ obdmind [--link LINK] [--profile ID] [--record FILE] [--json] [--verbose] <comma
 
 | Option | |
 |---|---|
-| `--link` | `mx:COM12`, `elm:COM5[@38400]`, `enet:auto`, `enet:<ip>[:doip]`, `sim:demo`, `sim:<recording.jsonl>`. Default: `$OBDMIND_LINK` |
+| `--link` | `mx:auto` (finds the adapter), `mx:<port>` (e.g. `mx:COM5`, `mx:/dev/rfcomm0`), `elm:<port>[@38400]`, `enet:auto`, `enet:<ip>[:doip]`, `sim:demo`, `sim:<recording.jsonl>`. Default: `$OBDMIND_LINK` |
 | `--profile` | vehicle profile id (`obdmind profiles`). Usually not needed: the profile matching the VIN is picked |
 | `--record` | write every exchange to a `.jsonl` file, replayable with `--link sim:<file>` |
 | `--json` | JSON output (for scripts) |
 | `--offline` | never contact the online VIN decoder (NHTSA vPIC); same as `OBDMIND_OFFLINE=1` |
 | `--verbose` | show the adapter traffic |
+
+No command (`obdmind`, or `obdmind menu`) opens a menu of the common tasks: read, clear, service
+reset, scan, demo. It runs the commands below and needs a person at the keyboard.
 
 ## Reading (never changes the vehicle)
 

@@ -35,6 +35,17 @@ def show(value: Any, unit: str) -> Tuple[Any, str]:
     return value, unit
 
 
+def text(value: Any, unit: str) -> str:
+    """A value with its unit as people read it, in the chosen units: '181.4°F', '1700 rpm', '3.1%'."""
+    value, unit = show(value, unit)
+    if isinstance(value, float):
+        value = round(value, 4)
+        value = f"{value:.0f}" if value.is_integer() else f"{value:g}"
+    if not unit:
+        return str(value)
+    return f"{value}{'' if unit[:1] in ('%', '°') else ' '}{unit}"
+
+
 def distance_params(params: Dict[str, Any]) -> Dict[str, Any]:
     """Recipe parameters with a distance given in miles turned into km, rounded to a whole 1,000 km:
     service intervals are round metric values (BMW's 6,000 mi US interval is its 10,000 km one), and

@@ -41,6 +41,15 @@ class SimLink(Link):
         self.vin = vin
         self.title = title
         self.log: list = []
+        self.announce = False       # scenario 'announce_vin: true': the VIN comes with the connection, like ENET
+        self.battery: Optional[float] = None   # scenario 'battery_v': what the adapter would measure
+
+    @property
+    def announced_vin(self) -> Optional[str]:
+        return self.vin if self.announce else None
+
+    def battery_voltage(self) -> Optional[float]:
+        return float(self.battery) if self.battery is not None else None
 
     @property
     def bus(self) -> Optional[Dict[str, Any]]:
@@ -69,7 +78,10 @@ class SimLink(Link):
                         (int(f.split(":")[0], 16), _hex(f.split(":", 1)[1])) for f in a]
                 else:
                     mods[key][_hex(q)] = _hex(a)
-        return cls(mods, doc.get("vin", ""), doc.get("name", path.stem), frames)
+        link = cls(mods, doc.get("vin", ""), doc.get("name", path.stem), frames)
+        link.announce = bool(doc.get("announce_vin"))
+        link.battery = doc.get("battery_v")
+        return link
 
     @classmethod
     def from_recording(cls, path: str | pathlib.Path) -> "SimLink":
@@ -159,6 +171,13 @@ class RecordingLink(Link):
     @property
     def announced_vin(self) -> Optional[str]:
         return self.inner.announced_vin
+
+    @property
+    def adapter(self) -> Optional[Dict[str, str]]:
+        return self.inner.adapter
+
+    def battery_voltage(self) -> Optional[float]:
+        return self.inner.battery_voltage()
 
     def _write(self, addr: Address, data: bytes, answers: Optional[Dict[str, bytes]], error: str = "") -> None:
         ev: Dict[str, Any] = {"t": datetime.datetime.now().isoformat(timespec="milliseconds"),

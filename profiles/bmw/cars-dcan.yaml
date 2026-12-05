@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../schema.json
+# BMW cars read through the OBD socket's D-CAN (pins 6/14, 500 kbps) with BMW's own addressing:
+# E-series (about 2008-2016, KWP2000) and F-series (about 2011-2019, UDS).
+#
+# This is the shared level: recipes expected on every BMW car of this kind. Model profiles
+# (z4-e89.yaml, ...) extend it and add their own modules; a car without a model profile of its own
+# gets this one, and reading it scans for modules. A recipe counts as tested only on the models
+# listed under tested_on / clear_tested_on; on the others the plan says "expected, not tested".
+id: bmw-cars-dcan
+name: BMW cars (D-CAN)
+make: bmw
+family: true
+verified: false
+links: [mx, sim]
+match:
+  wmi: [WBA, WBS, WBY, 5UX, 5UM, 5YM, 4US]   # BMW AG, BMW M, BMW i, BMW US plants
+  years: [2008, 2019]
+scan: {scheme: bmw, from: 0x00, to: 0xFF}
+notes: >-
+  E-series modules speak KWP2000, F-series modules UDS, both at the same BMW addresses. The engine
+  clear below (KWP 14 FF FF) is for E-series engines; an F-series engine (UDS) would refuse it
+  ("wrong length"), and nothing changes.
+modules:
+  - name: dme
+    address: "bmw:12"
+    protocol: kwp
+    description: engine computer (DME)
+    clear_request: "14 FF FF"            # BMW KWP clear (all codes); answer 54 FF FF
+    clear_tested_on:
+      - {profile: bmw-z4-e89, vehicle: 2015 Z4 sDrive28i (E89 N20), date: "2026-12-04"}

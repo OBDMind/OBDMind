@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="OBDMind $version">
-<title>$title_text: trouble codes</title>
+<title>$title_text: vehicle report</title>
 <style>
   :root {
     --bg: #ffffff; --fg: #1d2129; --muted: #6b7280; --line: #e5e7eb; --head: #f6f7f9;
@@ -40,6 +40,18 @@
   .na { color: var(--muted); font-style: italic; }
   .small { color: var(--muted); font-size: 12px; }
   .noanswer { color: var(--bad); font-weight: 400; }
+  h2 { font-size: 18px; margin: 28px 0 4px; }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+  h3 .code { font-family: ui-monospace, Consolas, monospace; background: var(--code-bg); padding: 1px 6px;
+             border-radius: 4px; }
+  h3 .addr { font-weight: 400; margin-left: 6px; }
+  table.freeze { max-width: 560px; }
+  table.tests td:nth-child(n+3) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); font-weight: 600; }
+  .muted { color: var(--muted); }
+  table.freeze td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
   footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
   @media print { body { font-size: 12px; } main { padding: 0; } tr { break-inside: avoid; } }
 </style>
@@ -47,7 +59,7 @@
 <body>
 <main>
 <header>
-  <div class="brand">OBDMind trouble-code report</div>
+  <div class="brand">OBDMind vehicle report</div>
   <h1>$title</h1>
   <div class="meta">$meta</div>
 </header>
@@ -64,6 +76,10 @@
 $rows
   </tbody>
 </table>
+
+$freeze
+
+$obd
 
 $notes
 <footer>

@@ -7,14 +7,14 @@ import datetime
 import json
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import codec, units
+from . import codec, profiles, units
 from . import codes as codesmod
 from .errors import LinkError, NegativeResponse, NoResponse, ObdMindError, ProfileError
 from .links.base import Address, Link
 from .plans import Plan, Step
 from .profiles import Module, Profile
 from .protocols import dtc as dtcmod
-from .protocols.obd2 import Obd2
+from .protocols.obd2 import Obd2, is_can
 from .protocols.gmlan import Gmlan
 from .protocols.uds import Kwp, Uds, check
 
@@ -199,9 +199,17 @@ def scan_dtcs(link: Link, profile: Optional[Profile] = None, modules: Optional[L
     if do_generic:
         say("  generic OBD-II")
         try:
-            codes = Obd2(link).read_dtcs()
+            obd = Obd2(link)
+            codes = obd.read_dtcs()
             codesmod.annotate(codes, make)
             report["modules"]["generic OBD-II"] = {"ok": True, "dtcs": [d.to_dict() for d in codes]}
+            say("  generic OBD-II freeze frame")
+            try:
+                report["modules"]["generic OBD-II"]["freeze_frames"] = obd.freeze_frames()
+            except ObdMindError as exc:
+                report["modules"]["generic OBD-II"]["freeze_frames_error"] = str(exc)
+            say("  generic OBD-II readiness, test results, current data, vehicle information")
+            report["modules"]["generic OBD-II"]["obd_data"] = obd.report_data(is_can(link))
         except ObdMindError as exc:
             report["modules"]["generic OBD-II"] = {"ok": False, "error": str(exc)}
         obd_sent_at = time.monotonic()
@@ -230,17 +238,19 @@ def plan_clear_dtcs(profile: Optional[Profile], modules: Optional[List[str]] = N
     clear = {"kwp": "14 FF 00", "gmlan": "04"}
     if generic:
         steps.append(Step("obd", "04", "generic OBD-II mode 04: clear codes and readiness monitors"))
-    unconfirmed = []
+    unconfirmed, tested_where = [], []
     for m in (profile.modules if profile else []):
         if modules and m.name not in modules:
             continue
         req = str(m.raw.get("clear_request") or clear.get(m.protocol, "14 FF FF FF"))
         steps.append(Step(m.address.key(), req, f"clear fault memory of {m.name}"))
-        if m.raw.get("clear_request") and not m.raw.get("clear_verified"):
-            unconfirmed.append(f"{m.name} ({req})")
+        if m.raw.get("clear_tested_on"):         # a shared (family) profile: tested on which models
+            ok, where = profiles.recipe_tested(profile, {"tested_on": m.raw["clear_tested_on"]})
+            (tested_where if ok else unconfirmed).append(f"{m.name} ({req}): {where}")
+        elif m.raw.get("clear_request") and not m.raw.get("clear_verified"):
+            unconfirmed.append(f"{m.name} ({req}): not yet confirmed on a vehicle.")
     notes = "Clearing codes also resets readiness monitors (emissions tests)." if generic else ""
-    if unconfirmed:
-        notes = (notes + " Not yet confirmed on a vehicle: " + ", ".join(unconfirmed) + ".").strip()
+    notes = " ".join([notes] + tested_where + unconfirmed).strip()
     return Plan("Clear trouble codes", profile.name if profile else "generic OBD-II", steps,
                 verified=not unconfirmed, notes=notes)
 
@@ -288,8 +298,10 @@ def plan_service_reset(profile: Profile, params: Dict[str, Any]) -> Plan:
         m = profile.module(s["module"])
         req = codec.render(s["request"], params)
         steps.append(Step(m.address.key(), req.hex(" ").upper(), s.get("description", ""), s.get("expect", "")))
+    tested, where = profiles.recipe_tested(profile, reset)
+    notes = " ".join(x for x in (where, str(reset.get("notes", "")).strip()) if x)
     return Plan(f"Service reminder reset ({profile.name})", profile.name, steps,
-                verified=bool(reset.get("verified", False)), notes=reset.get("notes", ""))
+                verified=tested, notes=notes)
 
 
 # ---------------------------------------------------------------------------------------------
