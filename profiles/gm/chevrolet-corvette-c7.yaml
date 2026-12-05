@@ -3,6 +3,7 @@
 # identified itself with GMLAN 1A reads and (all but one) answered the GMLAN A9 code read. Functions are
 # named only where known; the others are listed by address until someone identifies them.
 id: chevrolet-corvette-c7
+extends: gm-global-a          # shared GM recipes (body control module code clear)
 name: Chevrolet Corvette C7 (2014-19)
 make: gm
 verified: true
@@ -16,7 +17,11 @@ notes: >-
   and send their codes as raw frames on 0x5xx. Generic OBD-II answers come from 7E8 and 7EB.
   Clearing codes with GMLAN 04 worked on the body control module (answer 44, code gone on
   re-read). fw_versions are the
-  "software module 1" part numbers (1A C1) of the scanned 2018 car.
+  "software module 1" part numbers (1A C1) of the scanned 2018 car. Parts catalogs list the
+  hardware part numbers (1A CB) instead; those of the scanned car: 7E0 12688231, 7E3 84180580,
+  241 13519271, 242 84160585, 243 84234193, 24D 84298328, 252 84546902, 253 84073606,
+  254 84145926, 25F 13517713. Names marked "not confirmed" come from catalog listings of
+  these numbers (2026-12-05); 242, 243, 253, 254 and 25F had no listing.
 modules:
   - name: engine
     address: "can:7E0"
@@ -24,10 +29,12 @@ modules:
     description: engine computer (ECM)
     verified: true
     fw_versions: ["12688228"]
-  - name: module-7e3
+  - name: chassis-control
     address: "can:7E3"
     protocol: gmlan
-    description: second emissions-related module (answers generic OBD-II as 7EB); function not identified yet
+    description: >-
+      chassis control module (CHCM; answers generic OBD-II as 7EB). Named from its own OBD-II
+      mode 09 ECU name, "CHCM-ChassisCtrl" (2026-12-05)
     verified: true
     fw_versions: ["84152085"]
   - name: body-control
@@ -48,16 +55,21 @@ modules:
     description: brake control (EBCM), from earlier notes on this car; not confirmed
     verified: true
     fw_versions: ["84245734"]
-  - name: module-24d
+  - name: telematics
     address: "can:24D/64D"
     protocol: gmlan
-    description: function not identified yet
+    description: >-
+      telematics communication module (OnStar, cellular), from its hardware part number
+      84298328 (1A CB), which parts catalogs list as "communication interface module with mobile
+      telephone transceiver"; not confirmed
     verified: true
     fw_versions: ["85556136"]
-  - name: module-252
+  - name: infotainment
     address: "can:252/652"
     protocol: gmlan
-    description: function not identified yet
+    description: >-
+      infotainment control module (radio and display, "HMI"), from its hardware part number
+      84546902 (1A CB), which parts catalogs list as "module assembly, HMI control"; not confirmed
     verified: true
     fw_versions: ["84546918"]
   - name: module-253

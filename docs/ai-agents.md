@@ -22,14 +22,14 @@ claude mcp add obdmind -- obdmind mcp
 ```
 
 Any MCP client that starts a stdio server works the same way. To preset the adapter and
-profile, put the global options before `mcp`: `obdmind --link mx:COM12 --profile bmw-z4-e89 mcp`
+profile, put the global options before `mcp`: `obdmind --link mx:auto --profile bmw-z4-e89 mcp`
 (or set `OBDMIND_LINK`). Otherwise the agent calls `connect` first.
 
 ## Tools
 
 | Tool | Reads or plans |
 |---|---|
-| `connect(link, profile?)` | open `mx:COM12`, `enet:auto`, `sim:demo`, ... |
+| `connect(link, profile?)` | open `mx:auto`, `enet:auto`, `sim:demo`, ... |
 | `list_profiles`, `use_profile(profile)` | choose a vehicle profile |
 | `identify` | VIN, decoded vehicle (year, model, engine) and matching profiles |
 | `decode_vin(vin)` | decode a VIN without a vehicle |
@@ -37,7 +37,8 @@ profile, put the global options before `mcp`: `obdmind --link mx:COM12 --profile
 | `scan_vehicle(make?, deep?)` | no profile needed: every module, identification and codes; writes a capture and a draft profile |
 | `discover_modules` | modules in the profile's address range |
 | `module_ident(module)` | identification of one module |
-| `scan_dtcs(modules?, generic?)` | trouble codes from all modules |
+| `scan_dtcs(modules?, generic?)` | trouble codes from all modules, plus the generic OBD-II freeze frames, readiness monitors, mode 06 test results, current data and mode 09 information (`obd_data`) |
+| `read_freeze_frame` | generic OBD-II freeze frame: what the engine ECU recorded when it stored a code, with each value in the user's units |
 | `read_did(module, did)` | one UDS data identifier |
 | `send_read_request(module, request_hex)` | any read-only request (the safety gate refuses others) |
 | `service_status`, `service_reset_parameters` | service-reminder values and what a reset needs |
@@ -48,7 +49,7 @@ it and runs `obdmind plan run` in their own terminal.
 
 ## Example prompts
 
-- "Connect to mx:COM12, scan every module and explain the codes."
+- "Connect to mx:auto, scan every module and explain the codes."
 - "Which modules answered but are not in the profile?"
 - "Prepare a plan that clears only the engine codes."
 - "Compare this scan with the one from last month."

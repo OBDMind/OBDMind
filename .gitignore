@@ -20,3 +20,7 @@ dist/
 # Reports (obdmind report --out reports/...): they hold vehicle details, never committed
 reports/*
 !reports/README.md
+
+# Captures (scans and reads): vehicle details, never committed
+captures/*
+!captures/README.md

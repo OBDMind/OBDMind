@@ -42,7 +42,9 @@ def test_scan_gmc_writes_capture_and_usable_profile(tmp_path, monkeypatch):
 
     ppath = pathlib.Path(r["files"]["profile"])
     assert validate.check_all([ppath.parent.parent]) == {}
-    assert [p.id for p in profiles.for_vin("1GTDEMO0XRZ000001")] == ["gm-scan-1gtdemo0rz"]
+    found = profiles.for_vin("1GTDEMO0XRZ000001")
+    assert [p.id for p in profiles.most_specific(found)] == ["gm-scan-1gtdemo0rz"]
+    assert profiles.get("gm-scan-1gtdemo0rz").lineage == ["gm-scan-1gtdemo0rz", "gm-global-b"]  # inherits GM recipes
 
     # a hand-edited draft is not overwritten by the next scan
     ppath.write_text(ppath.read_text(encoding="utf-8").replace("# DRAFT", "# mine"), encoding="utf-8")

@@ -99,4 +99,46 @@ def test_profile_read_saves_a_capture_without_the_vin(obdmind_home):
     path = pathlib.Path(saved[0][len("capture: "):])
     text = path.read_text(encoding="utf-8")
     assert path.parent == obdmind_home / "captures" and '"kind": "profile-read"' in text
-    assert "WB10J0000RZ000001" not in text and "codes" in text
+    assert "WB10M1300RZ000001" not in text and "codes" in text
+
+
+def test_freeze_frame_read_and_decoded():
+    from obdmind.links.sim import SimLink
+    from obdmind.protocols.obd2 import Obd2
+
+    with Session.open("sim:demo") as s:
+        frames = Obd2(s.link).freeze_frames()
+    assert [(f["ecu"], f["code"]) for f in frames] == [("can:7E8", "P0420")]   # 7E9 holds none
+    vals = {v["pid"]: v for v in frames[0]["values"]}
+    assert vals["0C"]["value"] == 1700 and vals["05"]["value"] == 83 and vals["0D"]["unit"] == "km/h"
+    assert vals["03"]["value"].startswith("closed loop") and vals["06"]["value"] == 3.1
+    assert "02" not in vals                                   # the code itself is not a reading
+    # an ECU that supports mode 02 but stored nothing answers code 0000; another one says NO DATA
+    empty = SimLink({"can:7E0": {bytes.fromhex("020000"): bytes.fromhex("420000C0000000"),
+                                 bytes.fromhex("020200"): bytes.fromhex("4202000000")}})
+    assert Obd2(empty).freeze_frames() == []
+    assert Obd2(SimLink({"can:7E0": {}})).freeze_frames() == []
+
+
+def test_report_freeze_frame_section_in_us_units(monkeypatch):
+    monkeypatch.setenv("OBDMIND_UNITS", "us")
+    with Session.open("sim:demo", profile="generic-obd2") as s:
+        view = s.read_view()
+    assert view.method == "code read (profile)"
+    (f,) = view.freeze_frames
+    assert f.code == "P0420" and "Catalytic converter" in f.description
+    page = render(view)
+    assert page.index("<h2>Freeze frame</h2>") > page.index("</table>")       # after the code table
+    assert "<td>coolant temperature</td><td>181.4°F</td>" in page
+    assert "<td>vehicle speed</td><td>45 mph</td>" in page and "<td>engine speed</td><td>1700 rpm</td>" in page
+
+
+def test_report_says_when_no_freeze_frame_is_stored_or_read():
+    with Session.open("sim:gmc-demo") as s:
+        view = s.read_view()
+    assert view.freeze_frames == [] and "No freeze frame is stored." in render(view)
+    old = model.from_capture({"generic": {"dtcs": []}})        # a capture from before freeze frames
+    assert view.freeze_frames is not None and old.freeze_frames is None
+    assert "The freeze frame was not read." in render(old)
+    failed = model.from_capture({"generic": {"dtcs": [], "freeze_frames_error": "BUS ERROR"}})
+    assert "could not be read: BUS ERROR" in render(failed)

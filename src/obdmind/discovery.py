@@ -1,8 +1,8 @@
 """Scan a vehicle no profile describes yet: find its modules, read what they are and their trouble
 codes, and write a capture file plus a draft profile. Script only (no AI needed); every request is
-a read (TesterPresent 3E, reads 22 / 1A, code reads 19 / 18, generic OBD modes 01 03 07 09 0A).
+a read (TesterPresent 3E, reads 22 / 1A, code reads 19 / 18, generic OBD modes 01 02 03 05 06 07 09 0A).
 
-    obdmind --link mx:COM12 scan
+    obdmind --link mx:auto scan
 
 1. VIN (generic OBD mode 09) -> make (WMI table below) -> where to look.
 2. TesterPresent to every address of the make's ranges, plus every address the make's generated
@@ -11,7 +11,7 @@ a read (TesterPresent 3E, reads 22 / 1A, code reads 19 / 18, generic OBD modes 0
    Any answer, positive or negative, means a module is there.
 3. Each module: identification (UDS 22 F1xx, KWP 1A 80, plus the make's opendbc identify reads),
    then trouble codes (UDS 19 02, else KWP 18 02).
-4. Files: ~/.obdmind/captures/<name>.json (everything, VIN serial masked unless keep_vin) and
+4. Files: captures/<name>.json in the OBDMind folder (paths.captures_dir) (everything, VIN serial masked unless keep_vin) and
    ~/.obdmind/profiles/<make>/<id>.yaml (the draft profile; later runs pick it from the VIN).
 """
 
@@ -32,7 +32,7 @@ from .features import read_module_dtcs
 from .links.base import Address, Link
 from .protocols import dtc as dtcmod
 from .protocols import gmlan
-from .protocols.obd2 import Obd2
+from .protocols.obd2 import Obd2, is_can
 from .safety import is_read_only
 
 CAPTURE_FORMAT = "obdmind-capture/1"
@@ -312,7 +312,8 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
     say = progress or (lambda s: None)
     t0 = time.time()
     cap: Dict[str, Any] = {"format": CAPTURE_FORMAT, "tool": f"obdmind {__version__}",
-                           "time": datetime.datetime.now().isoformat(timespec="seconds"), "link": link.name}
+                           "time": datetime.datetime.now().isoformat(timespec="seconds"), "link": link.name,
+                           "adapter": link.adapter, "battery_v": link.battery_voltage()}
     vin = None
     generic: Dict[str, Any] = {}
     if "obd" in link.schemes:
@@ -320,7 +321,7 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
             link.request_all(Address.obd(), bytes([0x01, 0x00]), 1.0)
         except NoResponse:
             say("generic OBD-II: no answer (ignition off, or not an OBD-II vehicle?)")
-        say("generic OBD-II: VIN, supported data, MIL, codes")
+        say("generic OBD-II: VIN, supported data, MIL, codes, freeze frame, readiness, test results")
         obd = Obd2(link)
         vin = obd.vin()
         for key, fn in (("supported_pids", obd.supported_pids), ("mil", obd.mil_status)):
@@ -337,6 +338,11 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
                 generic["dtcs"] = [d.to_dict() for d in found]
             except ObdMindError as exc:
                 generic["dtcs_error"] = str(exc)
+            try:
+                generic["freeze_frames"] = obd.freeze_frames()
+            except ObdMindError as exc:
+                generic["freeze_frames_error"] = str(exc)
+            generic["obd_data"] = obd.report_data(is_can(link))
         for pid, name in OBD_INFO:   # mode 09 identification (calibration ids etc.)
             try:
                 answers = link.request_all(Address.obd(), bytes([0x09, pid]), 1.0)
@@ -360,15 +366,20 @@ def scan_vehicle(link: Link, make: Optional[str] = None, deep: bool = False, tim
     anym = _any_model(make)
     known: Dict[str, Tuple[Address, str]] = {}
     for_vin = profiles.for_vin(vin, decoded) if vin else []
-    curated = [p for p in for_vin if "-scan-" not in p.id]
+    families = [p for p in for_vin if p.raw.get("family")]       # shared profiles (recipes only)
+    curated = [p for p in for_vin if "-scan-" not in p.id and not p.raw.get("family")]
     seen_before = set()   # modules that answered on this car before (curated or earlier scan)
-    for prof in ([anym] if anym else []) + [p for p in for_vin if "-scan-" in p.id] + curated:  # curated names win
+    for prof in (([anym] if anym else []) + [p for p in for_vin if "-scan-" in p.id]
+                 + families + curated):                                  # curated names win
         for m in prof.modules:
             if m.address.scheme == "can":
                 known[m.address.key()] = (m.address, m.name)
                 if prof in for_vin:
                     seen_before.add(m.address.key())
     cap["vehicle"]["profiles"] = [p.id for p in curated]
+    family = profiles.most_specific(families)
+    if len(family) == 1:
+        cap["vehicle"]["family"] = family[0].id     # the draft profile extends it (inherits recipes)
     ranges = plan_ranges(make, deep, obd29)
     for prof in [anym] + for_vin if anym else for_vin:   # BMW logical addresses known for this car
         for m in prof.modules:
@@ -509,6 +520,8 @@ def draft_profile(cap: Dict[str, Any]) -> Dict[str, Any]:
         "notes": (f"Draft from obdmind scan on {cap['time']}: modules that answered TesterPresent, with the "
                   "protocol that answered. Add a model name, check it, then share the capture file."),
     }
+    if v.get("family"):
+        prof["extends"] = v["family"]
     if len(vin) >= 3:
         prof["match"] = {"wmi": [vin[:3]]}
     if len(vin) == 17:
@@ -538,13 +551,15 @@ def write_files(cap: Dict[str, Any], keep_vin: bool = False, profile: bool = Tru
     prof = draft_profile(cap)                       # built from the full VIN (only its model part is used)
     if not keep_vin and vin:
         _hide_vin_everywhere(cap, vin)
-    cdir = paths.home() / "captures"
+    cdir = paths.captures_dir()
     cdir.mkdir(parents=True, exist_ok=True)
     cpath = cdir / f"{prof['id']}-{cap['time'].replace(':', '').replace('-', '')}.json"
     cpath.write_text(json.dumps(cap, indent=2, ensure_ascii=False), encoding="utf-8")
     out["capture"] = str(cpath)
     existing = cap["vehicle"].get("profiles") or []
-    if profile and prof["modules"] and existing:
+    if profile and vin and not re.match(r"^[A-HJ-NPR-Z0-9]{3}", vin.upper()):
+        out["profile_skipped"] = "not a real VIN (e.g. the demo car): no draft profile written"
+    elif profile and prof["modules"] and existing:
         out["profile_existing"] = f"{', '.join(existing)} (a shipped profile covers this VIN; no draft written)"
     elif profile and prof["modules"]:
         import yaml

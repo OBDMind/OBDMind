@@ -101,6 +101,18 @@ class Link(abc.ABC):
         """A VIN the vehicle announced when the link opened (BMW ENET identification), or None."""
         return None
 
+    def battery_voltage(self) -> Optional[float]:
+        """The vehicle battery voltage the adapter measures at the OBD port (pin 16), or None
+        when the link cannot tell. Asks the adapter only; nothing goes to the vehicle."""
+        return None
+
+    @property
+    def adapter(self) -> Optional[Dict[str, str]]:
+        """Who the adapter is, as far as it says: {"hardware": "OBDLink MX ...", "firmware":
+        "STN1155 v4.0.2", "elm": "ELM327 v1.3a", "paired name": "OBDLink MX"} (keys present only
+        when known). None when the link has nothing to say (ENET cable, simulator)."""
+        return None
+
     @property
     def bus(self) -> Optional[Dict[str, Any]]:
         """The vehicle bus in use once known: {"protocol": "6", "name": "ISO 15765-4 CAN 11-bit

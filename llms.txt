@@ -4,7 +4,7 @@
 
 Key facts for agents:
 
-- Command line: `obdmind --link mx:COM12 <command>`; `scan` (no profile needed), `dtc`, `clear` (makes a plan), `plan run` (person types yes).
+- Command line: `obdmind --link mx:auto <command>`; `scan` (no profile needed), `dtc`, `clear` (makes a plan), `plan run` (person types yes).
 - MCP server: `obdmind mcp` (install with `pip install "obdmind[mcp]"`). It has read tools and plan-making tools, and no tool that sends a change.
 - Reads are always allowed; everything else is refused unless it is an exact request of an approved, running plan.
 - Vehicle knowledge lives in YAML profiles under `profiles/<make>/`, validated against `profiles/schema.json`.

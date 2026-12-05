@@ -61,6 +61,17 @@ class Profile:
     def service(self) -> Dict[str, Any]:
         return dict(self.raw.get("service") or {})
 
+    @property
+    def lineage(self) -> List[str]:
+        """This profile's id, then the ids it extends, nearest first (model -> shared -> ...)."""
+        out = [self.id]
+        raws = _raw_profiles()
+        parent = self.raw.get("extends")
+        while parent and parent not in out:
+            out.append(parent)
+            parent = (raws.get(parent) or ({}, None))[0].get("extends")
+        return out
+
     def module(self, name: str) -> Module:
         for m in self.modules:
             if m.name == name:
@@ -165,6 +176,7 @@ def _resolve(pid: str, raws: Dict[str, Dict[str, Any]], chain: List[str]) -> Dic
     if not parent:
         return raw
     resolved = merge(_resolve(parent, raws, chain + [pid]), raw)
+    resolved["family"] = bool(raw.get("family", False))   # a model profile is not a family
     resolved.pop("extends", None)
     resolved["extends"] = parent
     return resolved
@@ -212,6 +224,30 @@ def get(profile_id: str) -> Profile:
 
 def for_vin(vin: str, vehicle: Optional[Dict[str, Any]] = None) -> List[Profile]:
     return [p for p in all_profiles().values() if p.matches_vin(vin, vehicle)]
+
+
+def most_specific(profs: List[Profile]) -> List[Profile]:
+    """Drop every profile that another one in the list extends: a model profile wins over the
+    shared profile it builds on (R 1250 GS over BMW Motorrad), which still serves models that have
+    no profile of their own."""
+    ancestors = {a for p in profs for a in p.lineage[1:]}
+    return [p for p in profs if p.id not in ancestors]
+
+
+def recipe_tested(profile: Profile, recipe: Dict[str, Any]) -> Tuple[bool, str]:
+    """Whether a recipe counts as tested for this profile, and a sentence saying why.
+
+    With `tested_on`, only the listed profiles (and profiles extending them) count as tested; a
+    vehicle that only matches the shared profile is told where it was tested instead. Without it,
+    the recipe's own `verified` flag decides (older profiles)."""
+    tested = recipe.get("tested_on") or []
+    if not tested:
+        return bool(recipe.get("verified", False)), ""
+    where = "; ".join(f"{t['vehicle']}" + (f" ({t['date']})" if t.get("date") else "") for t in tested)
+    if any(t["profile"] in profile.lineage for t in tested):
+        return True, f"Tested on {where}."
+    return False, (f"Tested on {where}, not yet on this model (profile {profile.id}): expected to "
+                   "work on the same family, not confirmed. If it works, add the model to tested_on.")
 
 
 def generic() -> Optional[Profile]:

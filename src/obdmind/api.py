@@ -1,6 +1,6 @@
 """One session object used by the CLI, the MCP server (AI agents) and the UI.
 
-    s = Session.open("mx:COM12", profile="bmw-z4-e89")
+    s = Session.open("mx:auto", profile="bmw-z4-e89")
     s.identify(); s.scan_dtcs(); s.read_did("dme", 0xF190)
     plan = s.plan_service_reset({"date": "2027-06-01", "mi": 6000})   # a file, not sent
 
@@ -66,9 +66,11 @@ class Session:
         info = features.identify(self.link, self.profile)
         if info.get("vin_source") == "obd mode 09":
             self._obd_at = time.monotonic()
-        if not self.profile and len(info.get("matching_profiles") or []) == 1:
-            self.use_profile(info["matching_profiles"][0])
-            info["profile_selected"] = self.profile.id
+        if not self.profile and info.get("matching_profiles"):
+            best = profiles.most_specific([profiles.get(i) for i in info["matching_profiles"]])
+            if len(best) == 1:                      # a model profile wins over the shared one
+                self.use_profile(best[0].id)
+                info["profile_selected"] = self.profile.id
         return info
 
     def scan_vehicle(self, make: Optional[str] = None, deep: bool = False, write: bool = True,
@@ -95,27 +97,34 @@ class Session:
         say = progress or (lambda s: None)
         t0 = time.monotonic()
         say("identifying the vehicle")
+        battery = self.link.battery_voltage()    # first, before the read keeps modules awake
         ident = self.identify()
-        if self.profile and not scan:
+        family = bool(self.profile and self.profile.raw.get("family"))
+        if self.profile and not scan and not family:
             say(f"reading codes with profile {self.profile.id}")
             report = self.scan_dtcs(progress=progress)
             bus = (self.link.bus or {}).get("name", "")
-            saved = self._save_read_capture(ident, report, bus, keep_vin)
+            saved = self._save_read_capture(ident, report, bus, keep_vin, battery)
             say(f"capture: {saved}")
             return model.from_dtc_report(report, ident, self.profile.id, self.profile.name, self.link.name,
-                                         round(time.monotonic() - t0, 1), keep_vin, bus)
-        if not scan and ident.get("matching_profiles"):
+                                         round(time.monotonic() - t0, 1), keep_vin, bus,
+                                         adapter=self.link.adapter, battery_v=battery)
+        if family:
+            say(f"profile {self.profile.id} covers a whole family (recipes only): scanning for modules")
+        elif not scan and ident.get("matching_profiles"):
             say(f"several profiles match ({', '.join(ident['matching_profiles'][:4])}): scanning instead")
         r = self.scan_vehicle(keep_vin=keep_vin, progress=progress)
         view = model.from_capture(r["capture"], keep_vin)
+        if battery is not None:
+            view.battery_v = battery
         if ident.get("description") and view.title.endswith("vehicle"):
             view.title = ident["description"]
         return view
 
     def _save_read_capture(self, ident: Dict[str, Any], report: Dict[str, Any], bus: str,
-                           keep_vin: bool) -> str:
+                           keep_vin: bool, battery_v: Optional[float] = None) -> str:
         """Keep what a profile read saw (identification and every module's answers) in
-        ~/.obdmind/captures, like a scan does, so later reads can be compared. VIN hidden unless
+        captures/ (paths.captures_dir), like a scan does, so later reads can be compared. VIN hidden unless
         keep_vin."""
         import json
         import time
@@ -124,13 +133,14 @@ class Session:
 
         cap: Dict[str, Any] = {"kind": "profile-read", "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                "profile": self.profile.id if self.profile else None, "link": self.link.name,
+                               "adapter": self.link.adapter, "battery_v": battery_v,
                                "bus": bus, "vehicle": json.loads(json.dumps(ident, default=str)),
                                "codes": json.loads(json.dumps(report, default=str))}
         text = json.dumps(cap, indent=2, ensure_ascii=False)
         vin = cap["vehicle"].get("vin") or ""
         if vin and not keep_vin:
             text = text.replace(vin, discovery.mask_vin(vin) or "")
-        cdir = paths.home() / "captures"
+        cdir = paths.captures_dir()
         cdir.mkdir(parents=True, exist_ok=True)
         path = cdir / f"{cap['profile'] or 'vehicle'}-read-{time.strftime('%Y%m%dT%H%M%S')}.json"
         path.write_text(text, encoding="utf-8")
@@ -151,6 +161,23 @@ class Session:
                   progress: Any = None) -> Dict[str, Any]:
         return features.scan_dtcs(self.link, self.profile, modules, generic, getattr(self, "_obd_at", None),
                                   progress)
+
+    def read_freeze_frame(self) -> Dict[str, Any]:
+        """Generic OBD-II freeze frames (mode 02), each code described, each value also as text in
+        the chosen units ("shown"). value / unit stay metric, as the vehicle stores them."""
+        from . import codes as codesmod, units
+        from .protocols.dtc import Dtc
+        from .protocols.obd2 import Obd2
+
+        frames = Obd2(self.link).freeze_frames()
+        for f in frames:
+            d = Dtc(f["code"], f["raw"], "obd mode 02")
+            codesmod.annotate([d], self.profile.make if self.profile else "")
+            f["description"] = d.description or None
+            for v in f["values"]:
+                v["shown"] = units.text(v["value"], v["unit"])
+        return {"freeze_frames": frames,
+                "note": "" if frames else "No freeze frame is stored (no ECU holds one for frame 0)."}
 
     def read_did(self, module: str, did: int) -> Dict[str, Any]:
         raw = Uds(self.link, self._addr(module)).read_did(did)

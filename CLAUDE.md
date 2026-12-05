@@ -56,6 +56,11 @@ vehicles (`src/obdmind/scenarios/*.yaml`). Python 3.10+.
 - The OBDLink MX used in development reports ELM327 v1.3a and has no `ATCEA`; extended
   addressing is done in software in `elm.py` (`_request_ext_raw`). Keep the fake adapters in
   `tests/test_elm.py` in line with real behaviour.
+- Never send an empty line to the adapter: an ELM327 repeats its last command (which could be a
+  clear). Interrupt with a space. After raw-frame reads (`ATCF`/`ATCM`) restore filtering with
+  `ATAR`, not a plain `ATCRA` (the MX then passes every bus frame).
+- The MX's power save (`STSLCS`): sleeps after 600 s without data from the PC, or below 13.0 V
+  for 3 h; wakes on data or a 0.2 V jump. `ATRV` reads the battery voltage at the OBD port.
 - Real-vehicle quirks (BMW transmission silent after OBD requests, GMLAN codes as 0x5xx frames,
   VW status masks) are in `docs/vehicle-notes.md`; fix them in code, add a test that reproduces
   them with a fake.

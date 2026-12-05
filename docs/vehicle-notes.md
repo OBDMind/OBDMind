@@ -26,6 +26,11 @@ below used an OBDLink MX (STN1151, ELM327 v1.3a mode, no `ATCEA`).
   (0x541 for 0x241): `81 <code hi> <code lo> <failure type> <status>`, ending with
   `81 00 00 00 xx`. Some modules first answer "response pending".
 - Clear: `04`, answer `44`. Confirmed.
+- Reading those frames sets the OBDLink MX's raw filter (`ATCF` / `ATCM`). Afterwards a plain
+  `ATCRA` left the MX with no filter at all: the next generic OBD-II request (`0101`) returned a
+  stream of unrelated bus frames and never finished, so every generic read after the GM modules
+  came back empty, and the MX stayed stuck after the program ended until unplugged. `ATAR` after
+  each raw-frame read restores automatic filtering (`elm.py`, test `FakeFloodMx`).
 - Profile: `profiles/gm/chevrolet-corvette-c7.yaml`.
 
 ## Audi A5 (2018, VW group MLB)

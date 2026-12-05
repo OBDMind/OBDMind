@@ -1,10 +1,11 @@
 # Simulated BMW motorcycle on ENET, as the R 1250 GS profile expects it (not real bike data).
 name: motorrad demo
-vin: WB10J0000RZ000001
+vin: WB10M1300RZ000001
+announce_vin: true          # like the ENET gateway, which announces the VIN when it is found
 modules:
   bmw:12:
     "3E 00":    "7E 00"
-    "22 F1 90": "62 F1 90 57 42 31 30 4A 30 30 30 30 52 5A 30 30 30 30 30 31"
+    "22 F1 90": "62 F1 90 57 42 31 30 4D 31 33 30 30 52 5A 30 30 30 30 30 31"
     "22 E1 2C": "62 E1 2C 0F 06 07 EA"
     "22 E1 2D": "62 E1 2D 1F 40"
     "22 E1 19": "62 E1 19 00 00 3A 98"

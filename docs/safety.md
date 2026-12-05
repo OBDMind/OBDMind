@@ -27,7 +27,7 @@ A plan is a JSON file in `~/.obdmind/plans/` that lists every request it will se
 ```
 Plan 834d6d38: Clear trouble codes
   vehicle: BMW Z4 E89 (2009-2016)
-  recipe verified on a real vehicle: yes
+  recipe tested on this model: yes
   1. [CHANGE] bmw:12   14 FF FF        clear fault memory of dme
 ```
 
@@ -41,7 +41,10 @@ Plan 834d6d38: Clear trouble codes
 3. **Record:** the plan is saved with who approved it and when.
 
 Plans from recipes not yet confirmed on a real vehicle carry a warning above the prompt. Recipes
-are marked confirmed in the profile (`verified: true`, `clear_verified: true`) once they worked.
+are marked confirmed in the profile once they worked (`verified: true`, `clear_verified: true`). A
+recipe in a shared family profile lists the models it was tested on (`tested_on`,
+`clear_tested_on`): on any other model of the family the plan says "tested on X, not yet on this
+model" and shows the same warning.
 
 Service-reset recipes should read the values before and after the write, so the result is visible.
 

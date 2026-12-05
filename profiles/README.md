@@ -7,8 +7,13 @@ vehicle means adding a file, not code.
 ```
 profiles/
   generic/obd2.yaml          any OBD-II vehicle (emissions codes only)
-  bmw/z4-e89.yaml            BMW cars, D-CAN
-  bmw/motorrad-r1250gs.yaml  BMW motorcycles, ENET
+  bmw/cars-dcan.yaml         FAMILY: BMW cars on D-CAN (shared recipes)
+  bmw/z4-e89.yaml              a model: extends bmw-cars-dcan
+  bmw/motorrad.yaml          FAMILY: BMW motorcycles on ENET (service reset)
+  bmw/motorrad-r1250gs.yaml    a model: extends bmw-motorrad
+  gm/global-a.yaml           FAMILY: GM GMLAN vehicles, about 2010-2019
+  gm/chevrolet-corvette-c7.yaml  a model: extends gm-global-a
+  gm/global-b.yaml           FAMILY: GM 29-bit UDS vehicles, about 2020 on
   <make>/opendbc/*.yaml      GENERATED from comma.ai opendbc (14 makes)
   <make>/<model>.yaml        add more makes the same way: ford/, gm/, toyota/, honda/, ...
   generic/codes.yaml         descriptions of standard trouble codes
@@ -19,6 +24,9 @@ profiles/
   schema.json                the profile format (JSON Schema)
 ```
 
+The list of profiles and their recipes is [docs/profiles.md](../docs/profiles.md); after
+adding or changing one, run `python tools/list_profiles.py` to update it.
+
 Check your work with `obdmind profiles --check`. Editors with YAML support (VS Code + the YAML
 extension) read the `# yaml-language-server: $schema=...` line at the top of a profile and
 complete and check fields as you type.
@@ -26,6 +34,38 @@ complete and check fields as you type.
 Profiles are licensed **CC0 1.0** (public domain, see `LICENSE` in this folder), separately from
 the code (MIT), so the vehicle knowledge can be reused by any tool. Generated files keep the
 license of their source (see `THIRD_PARTY.md`: opendbc is MIT).
+
+## Families: recipes shared by many models
+
+A recipe (service reset, code clear) usually works the same on every model of a family: every
+BMW motorcycle on ENET, every BMW car on D-CAN, every GM vehicle on one electrical architecture.
+So recipes live in a **family profile** (`family: true`), and model profiles extend it:
+
+```yaml
+# bmw/motorrad.yaml                        # bmw/motorrad-r1250gs.yaml
+id: bmw-motorrad                           id: bmw-motorrad-r1250gs
+family: true                               extends: bmw-motorrad
+match: {wmi: [WB1]}                        match: {wmi: [WB1], vin: "^WB10M13"}
+service:                                   modules:
+  reset:                                     - {name: module-29, address: "bmw:29"}
+    tested_on:
+      - {profile: bmw-motorrad-r1250gs, vehicle: 2024 R 1250 GS Adventure (K51)}
+    steps: [...]
+```
+
+- **Picking a profile:** when several match a VIN, the most specific wins: a model profile over
+  the family it extends. A vehicle with no model profile of its own gets the family, so it still
+  has the recipes.
+- **Reading** with a family profile scans for modules (a family does not know every model's
+  modules); a model profile reads the modules it lists. A scan writes a draft profile for the
+  model that already extends the family.
+- **Tested, per model:** `tested_on` (recipes) and `clear_tested_on` (a module's code clear) list
+  the vehicles it worked on, with the profile used. On those profiles (and profiles extending
+  them) the plan says *tested on this model*; on any other model of the family it says *tested on
+  X, not yet on this model*, and the person running it sees a warning. When it works on a new
+  model, add a model profile and list it.
+- **Generic OBD-II** clearing (mode 04, emissions codes) needs no profile and works on any OBD-II
+  vehicle: `obdmind clear`.
 
 ## Layers: generated and curated
 

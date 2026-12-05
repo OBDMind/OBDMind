@@ -80,6 +80,13 @@ class GuardedLink(Link):
     def announced_vin(self) -> Optional[str]:
         return self.inner.announced_vin
 
+    @property
+    def adapter(self) -> Optional[Dict[str, str]]:
+        return self.inner.adapter
+
+    def battery_voltage(self) -> Optional[float]:
+        return self.inner.battery_voltage()
+
     @contextlib.contextmanager
     def authorize(self, plan_id: str, requests: Set[Tuple[str, bytes]]) -> Iterator[None]:
         """Allow exactly these (address key, request bytes) pairs for the duration of the block.
@@ -114,7 +121,11 @@ class GuardedLink(Link):
 
     def request_all(self, addr: Address, data: bytes, timeout: float = 1.0) -> Dict[str, bytes]:
         why = self._gate(addr, data)
-        ans = self.inner.request_all(addr, data, timeout)
+        try:
+            ans = self.inner.request_all(addr, data, timeout)
+        except Exception as exc:
+            self.audit.write("error", addr=addr.key(), request=data.hex(" ").upper(), why=why, error=str(exc))
+            raise
         if why != "read":
             self.audit.write("change", addr=addr.key(), request=data.hex(" ").upper(),
                              answers={k: v.hex(" ").upper() for k, v in ans.items()}, why=why)

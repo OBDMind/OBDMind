@@ -65,8 +65,8 @@ Full source map: [Architecture](architecture.md).
 ## Common tasks
 
 **Your car is not recognised or a module is missing.**
-Run `obdmind --link mx:COM12 --record mycar.jsonl scan`. The scan probes every address, writes a
-capture (`~/.obdmind/captures/`) and a draft profile (`~/.obdmind/profiles/`). Replay the recording
+Run `obdmind --link mx:auto --record mycar.jsonl scan`. The scan probes every address, writes a
+capture (`captures/`) and a draft profile (`~/.obdmind/profiles/`). Replay the recording
 while you fix the code: `--link sim:mycar.jsonl`. Do not commit the recording or capture: they
 contain the VIN.
 
@@ -114,7 +114,8 @@ The repository is set up for it:
   with `--json` for machine-readable output.
 - **Review what it writes about cars.** An assistant will happily invent a service-reset byte
   sequence or a code meaning. Anything that writes to a vehicle needs evidence from a real car
-  (the profile marks recipes `verified: false` until then), and code descriptions must be in
+  (the profile marks recipes `verified: false` until then, and a family profile lists the models
+  each recipe was tested on in `tested_on`), and code descriptions must be in
   our own words, not pasted from a manufacturer or commercial database.
 
 ## Tests and CI

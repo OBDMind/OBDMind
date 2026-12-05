@@ -19,6 +19,7 @@
       "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"
     },
     "verified": { "description": "true once the profile as a whole was confirmed on a real vehicle.", "type": "boolean" },
+    "family": { "description": "true for a shared profile that covers a whole family of models (e.g. every BMW motorcycle on ENET): it holds recipes and the modules expected on all of them, and reading still scans for modules. Model profiles extend it and win when they match.", "type": "boolean" },
     "links": {
       "description": "Adapters that can reach this vehicle.",
       "type": "array", "uniqueItems": true,
@@ -92,6 +93,19 @@
   "if": { "not": { "required": ["extends"] } },
   "then": { "properties": { "modules": { "items": { "required": ["address"] } } } },
   "$defs": {
+    "testedOn": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["profile", "vehicle"],
+        "additionalProperties": false,
+        "properties": {
+          "profile": { "description": "Profile used on that vehicle.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "vehicle": { "description": "Year, model and type, e.g. 2024 R 1250 GS Adventure (K51).", "type": "string" },
+          "date": { "type": "string" }
+        }
+      }
+    },
     "hex": {
       "description": "Bytes as hex pairs separated by spaces, e.g. '22 F1 90'.",
       "type": "string", "pattern": "^[0-9A-Fa-f]{2}( [0-9A-Fa-f]{2})*$"
@@ -113,6 +127,7 @@
         "dtc_request": { "description": "Request that reads this module's codes, if not the protocol default.", "$ref": "#/$defs/hex" },
         "clear_request": { "description": "Request that clears this module's codes, if not the protocol default (UDS 14 FF FF FF, KWP 14 FF 00, GMLAN 04).", "$ref": "#/$defs/hex" },
         "clear_verified": { "description": "true once clear_request worked on a real vehicle (code gone on re-read).", "type": "boolean" },
+        "clear_tested_on": { "description": "In a shared (family) profile: vehicles the clear worked on, each with its profile. Other models of the family see it as expected, not tested.", "$ref": "#/$defs/testedOn" },
         "seen_by": { "description": "Who observed the module, e.g. opendbc, capture.", "type": "string" },
         "reach": { "description": "How the source reached it: obd-port, harness-bus-N.", "type": "array", "items": { "type": "string" } },
         "fw_versions": { "description": "Firmware version strings seen on this model.", "type": "array", "items": { "type": "string" } }
@@ -134,6 +149,7 @@
       "type": "object", "required": ["steps"], "additionalProperties": false,
       "properties": {
         "verified": { "description": "true once the recipe worked on a real vehicle.", "type": "boolean" },
+        "tested_on": { "description": "Vehicles the recipe worked on, each with the profile used. A plan counts as tested only for those profiles and profiles that extend them; on other vehicles matching a shared profile it is shown as expected, not tested.", "$ref": "#/$defs/testedOn" },
         "notes": { "type": "string" },
         "params": { "description": "Parameter name -> what the user must give.", "type": "object", "additionalProperties": { "type": "string" } },
         "steps": {

@@ -31,12 +31,15 @@ obdmind --link sim:motorrad-demo --profile bmw-motorrad-r1250gs service status
 
 ## Connect an adapter
 
-**OBDLink MX (Bluetooth):** pair it in the operating system (PIN 1234 if asked), then
-`obdmind ports` lists the serial ports; the MX is a Bluetooth COM port, e.g. `COM12`. Plug it into
-the vehicle's OBD socket and switch the ignition on (engine running is fine too).
+**OBDLink MX (Bluetooth):** pair it in the operating system (PIN 1234 if asked), plug it into
+the vehicle's OBD socket and switch the ignition on (engine running is fine too). `mx:auto` reads
+this computer's port list (Windows, macOS, Linux), asks each likely port (Bluetooth, or named OBD /
+ELM / STN) "who are you?" and uses the one where an adapter answers. Plain USB serial devices
+(development boards, GPS) are never touched: give such an adapter's port yourself, e.g. `mx:COM5`
+(`obdmind ports` lists them).
 
 ```
-obdmind --link mx:COM12 identify
+obdmind --link mx:auto identify
 ```
 
 Other ELM327 / STN adapters: `elm:COM5`, or `elm:COM5@38400` for a fixed baud rate.
@@ -46,7 +49,7 @@ switch the ignition on, then `obdmind enet-discover`, and use `--link enet:auto`
 
 Without `--link`, OBDMind lists the adapters it finds and asks which one to use (only in a
 Command Prompt; scripts and AI tools must give `--link`). To skip the question, set the
-environment variable `OBDMIND_LINK`, e.g. `OBDMIND_LINK=mx:COM12`.
+environment variable `OBDMIND_LINK`, e.g. `OBDMIND_LINK=mx:auto`.
 
 Values are shown in US units (miles, mph, °F, psi). Use `--units metric` or `OBDMIND_UNITS=metric`
 for metric. Vehicles store metric values, so only the display changes; a service-reset distance
@@ -55,14 +58,14 @@ can be given as `mi=6000` (converted to km and rounded to a whole 1,000 km, so 1
 ## First scan
 
 ```
-obdmind --link mx:COM12 scan
+obdmind --link mx:auto scan
 ```
 
 The scan needs no profile. It reads the VIN, takes the make from it, probes the address ranges
 that make uses, and for every module that answers reads its identification and trouble codes.
 It also decodes the VIN (see below). It writes:
 
-- a capture: `~/.obdmind/captures/<make>-scan-<vin>-<time>.json` (the VIN's serial part is
+- a capture: `captures/<make>-scan-<vin>-<time>.json` in the OBDMind folder (the VIN's serial part is
   hidden unless `--keep-vin`);
 - a draft profile: `~/.obdmind/profiles/<make>/`, used automatically next time (unless a shipped
   profile already matches the VIN).
@@ -84,7 +87,7 @@ obdmind vin 1G1YB2D70J5100000          # no vehicle needed
 ## The report
 
 ```
-obdmind --link mx:COM12 report
+obdmind --link mx:auto report
 ```
 
 reads every module and opens an HTML page of the modules and their codes. See
@@ -93,10 +96,10 @@ reads every module and opens an HTML page of the modules and their codes. See
 ## Read and clear codes
 
 ```
-obdmind --link mx:COM12 dtc                     # all modules of the matching profile + generic OBD-II
-obdmind --link mx:COM12 dtc --modules dme       # one module
-obdmind --link mx:COM12 clear --modules dme     # make a plan; nothing is sent
-obdmind --link mx:COM12 plan run                # review it, type yes
+obdmind --link mx:auto dtc                     # all modules of the matching profile + generic OBD-II
+obdmind --link mx:auto dtc --modules dme       # one module
+obdmind --link mx:auto clear --modules dme     # make a plan; nothing is sent
+obdmind --link mx:auto plan run                # review it, type yes
 ```
 
 Clearing the generic OBD-II codes also resets the emissions readiness monitors, which some
@@ -107,7 +110,7 @@ See [Safety and plans](safety.md) for how plans work.
 ## Record and replay
 
 ```
-obdmind --link mx:COM12 --record z4.jsonl dtc     # save every exchange
+obdmind --link mx:auto --record z4.jsonl dtc     # save every exchange
 obdmind --link sim:z4.jsonl dtc                   # replay it without the car
 ```
 
@@ -118,7 +121,7 @@ before sharing.
 
 | Path | What |
 |---|---|
-| `~/.obdmind/captures/` | scan results |
+| `captures/` (OBDMind folder; `~/.obdmind/captures/` for an installed copy) | scan and read results |
 | `~/.obdmind/profiles/` | your own and drafted profiles (override shipped ones with the same id) |
 | `~/.obdmind/plans/` | plans |
 | `~/.obdmind/reports/` | HTML reports (`reports/` of the repo when running from a checkout) |

@@ -39,6 +39,10 @@ class FakeMx:
             return "ELM327 v1.4b"
         if cmd == "STI":
             return "STN1155 v4.0.2"
+        if cmd == "STDI":                              # as the OBDLink MX used in development answers
+            return "OBDLink MX BT r2.2"
+        if cmd == "ATRV":
+            return "12.2V"
         if cmd == "ATD":                               # defaults: no custom header or address
             self.sh, self.cea, self.cp = "7DF", "", ""
             return "OK"
@@ -91,7 +95,17 @@ def mx():
 def test_init_and_device(mx):
     link, fake = mx
     assert link.device == "STN1155 v4.0.2"
+    assert link.adapter == {"elm": "ELM327 v1.4b", "firmware": "STN1155 v4.0.2", "hardware": "OBDLink MX BT r2.2"}
     assert {"ATE0", "ATS1", "ATH1", "ATSP6", "ATCAF1"} <= set(fake.sent)
+
+
+def test_adapter_without_st_commands_is_named_by_its_elm_version():
+    class PlainElm(FakeMx):
+        def reply(self, cmd):
+            return "?" if cmd.startswith("ST") else super().reply(cmd)
+
+    link = ElmLink(PlainElm())
+    assert link.adapter == {"elm": "ELM327 v1.4b"} and link.device == "ELM327 v1.4b"
 
 
 def test_functional_obd(mx):
@@ -268,3 +282,63 @@ def test_no_answer_anywhere_leaves_the_bus_unknown():
     with pytest.raises(NoResponse):
         link.request_all(Address.obd(), bytes([0x01, 0x00]))
     assert link.bus is None and fake.sp == "6"                     # back on the fixed default
+
+
+class FakeFloodMx(FakeMx):
+    """OBDLink MX quirk (2018 Corvette, 2026-12-05): after a raw-frame read (ATCF / ATCM), a
+    plain ATCRA leaves no receive filter, and a functional request drowns in bus traffic until
+    the buffer fills. ATAR brings back automatic filtering."""
+
+    open_filter = False
+
+    def reply(self, cmd):
+        if cmd.startswith("ATCF"):
+            self.open_filter = True
+        if cmd == "ATAR":
+            self.open_filter = False
+            return "OK"
+        if cmd == "0101":
+            if self.open_filter:
+                return "0F1 28 00 00 41 FF FD\r2C3 06 20 06 A0 00 00 C7 10\r1ED 01 A9 00 00 00 00 14 1A\rBUFFER FULL"
+            return "7E8 06 41 01 00 07 E5 00"
+        return super().reply(cmd)
+
+
+def test_raw_frame_read_restores_automatic_filtering():
+    fake = FakeFloodMx()
+    link = ElmLink(fake)
+    obd = Address.obd()
+    assert link.request_all(obd, bytes([0x01, 0x01])) == {"can:7E8": bytes.fromhex("41 01 00 07 E5 00")}
+    with pytest.raises(LinkError):                    # the GM module answers nothing here; fine
+        link.request_frames(Address.can(0x7E0), bytes([0xA9, 0x81, 0x12]), [0x5E8], 1.0)
+    assert fake.sent.index("ATAR") > fake.sent.index("ATCF5E8")
+    assert link.request_all(obd, bytes([0x01, 0x01])) == {"can:7E8": bytes.fromhex("41 01 00 07 E5 00")}
+
+
+def test_never_sends_an_empty_line():
+    """On an ELM327 an empty line repeats the last command, which could be a clear from a plan:
+    interrupting and closing use a space, and command('') is refused."""
+    fake = FakeFloodMx()
+    raw = []
+    write = fake.write
+    fake.write = lambda data: raw.append(bytes(data)) or write(data)
+    link = ElmLink(fake)
+    with pytest.raises(LinkError):
+        link.request_frames(Address.can(0x7E0), bytes([0xA9, 0x81, 0x12]), [0x5E8], 1.0)
+    link._interrupt()
+    link.close()
+    with pytest.raises(LinkError, match="empty command"):
+        link.command("  ")
+    assert raw and not any(d.strip(b" ") in (b"\r", b"") for d in raw if d != b" ")
+    assert b" " in raw and b"\r" not in raw
+
+
+def test_battery_voltage_from_the_adapter(mx):
+    link, fake = mx
+    assert link.battery_voltage() == 12.2 and "ATRV" in fake.sent
+
+    class NoVolt(FakeMx):
+        def reply(self, cmd):
+            return "?" if cmd == "ATRV" else super().reply(cmd)
+
+    assert ElmLink(NoVolt()).battery_voltage() is None

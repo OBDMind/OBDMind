@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=../schema.json
+# GM vehicles (Chevrolet, GMC, Buick, Cadillac) on GM's "Global A" electrical architecture, about
+# 2010-2019: GMLAN on 11-bit 500 kbps CAN, modules at 0x24x answering on +0x400, engine at 7E0.
+#
+# This is the shared level: recipes expected on every vehicle of this kind. Model profiles
+# (chevrolet-corvette-c7.yaml, ...) extend it; a vehicle without a model profile of its own gets
+# this one, and reading it scans for modules. A recipe counts as tested only on the models listed
+# under clear_tested_on; on the others the plan says "expected, not tested".
+#
+# Model years are only a guide: some 2020-and-later models stayed on Global A and some earlier
+# ones moved to Global B (gm-global-b). A recipe sent to the wrong architecture gets no answer, and
+# nothing changes.
+id: gm-global-a
+name: GM Global A (GMLAN, about 2010-2019)
+make: gm
+family: true
+verified: false
+links: [mx, sim]
+match:
+  wmi: [1G1, 1G4, 1G6, 1GC, 1GK, 1GN, 1GT, 1GY, 2G1, 2G4, 2GK, 2GN, 2GT, 3G1, 3GC, 3GK, 3GN, 3GT, KL4, KL7, KL8]
+  years: [2010, 2019]
+modules:
+  - {name: engine, address: "can:7E0", protocol: gmlan, description: engine computer (ECM)}
+  - name: body-control
+    address: "can:241/641"
+    protocol: gmlan
+    description: body control module (BCM)
+    clear_tested_on:                       # GMLAN 04, answer 44, code gone on re-read
+      - {profile: chevrolet-corvette-c7, vehicle: 2018 Chevrolet Corvette (C7), date: "2026-12-04"}

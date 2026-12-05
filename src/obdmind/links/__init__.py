@@ -1,8 +1,10 @@
 """Link drivers and the link-spec parser used by the CLI, the MCP server and the UI.
 
 Link specs:
-    mx:COM12            OBDLink MX / any ELM327-compatible adapter on a COM port (115200 baud)
-    elm:COM5@38400      same, with a baud rate
+    mx:auto             OBDLink paired over Bluetooth: finds its COM port
+    mx:<port>           OBDLink MX / any ELM327-compatible adapter on that port (115200 baud):
+                        COM5 on Windows, /dev/rfcomm0 on Linux, /dev/cu.OBDLink... on a Mac
+    elm:<port>@38400    same, with a baud rate
     enet:auto           BMW ENET cable, find the vehicle by broadcast
     enet:169.254.1.2    BMW ENET, HSFZ (default) or enet:<ip>:doip
     sim:<file>          simulated vehicle from a scenario (.yaml/.json) or a recording (.jsonl)
@@ -26,6 +28,10 @@ def open_link(spec: str, verbose: bool = False) -> Link:
         from .elm import ElmLink
 
         port, _, baud = arg.partition("@")
+        if port.lower() in ("", "auto"):
+            from .choose import find_adapter
+
+            port = find_adapter()
         return ElmLink(port, int(baud) if baud else 115200, verbose=verbose)
     if kind == "enet":
         from .enet import open_enet
@@ -40,7 +46,7 @@ def open_link(spec: str, verbose: bool = False) -> Link:
                                         f"{', '.join(s.stem for s in SCENARIOS.glob('*.yaml'))})")
             p = matches[0]
         return SimLink.from_file(p)
-    raise ValueError(f"unknown link '{spec}' (mx:COM12, enet:auto, sim:demo)")
+    raise ValueError(f"unknown link '{spec}' (mx:auto, mx:<port>, enet:auto, sim:demo)")
 
 
 __all__ = ["Address", "Link", "RecordingLink", "SimLink", "open_link"]

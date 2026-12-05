@@ -5,6 +5,8 @@ Mfr data:  $OBDMIND_DATA, <repo>/private, ~/.obdmind/data. One folder per make:
            <data>/<make>/{sgbd,dtc,docs,captures,signalsets}/
 Reports:   $OBDMIND_REPORTS, <repo>/reports (gitignored) when running from a checkout, else
            ~/.obdmind/reports.
+Captures:  $OBDMIND_CAPTURES, <repo>/captures (gitignored) when running from a checkout, else
+           ~/.obdmind/captures. Next to the reports, so people find them in the OBDMind folder.
 """
 
 from __future__ import annotations
@@ -27,6 +29,14 @@ def reports_dir() -> pathlib.Path:
     if (REPO / "reports" / "README.md").is_file():
         return REPO / "reports"
     return home() / "reports"
+
+
+def captures_dir() -> pathlib.Path:
+    if os.environ.get("OBDMIND_CAPTURES"):
+        return pathlib.Path(os.environ["OBDMIND_CAPTURES"])
+    if (REPO / "captures" / "README.md").is_file():
+        return REPO / "captures"
+    return home() / "captures"
 
 
 def profile_dirs() -> List[pathlib.Path]:
