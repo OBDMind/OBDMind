@@ -11,7 +11,7 @@ a read (TesterPresent 3E, reads 22 / 1A, code reads 19 / 18, generic OBD modes 0
    Any answer, positive or negative, means a module is there.
 3. Each module: identification (UDS 22 F1xx, KWP 1A 80, plus the make's opendbc identify reads),
    then trouble codes (UDS 19 02, else KWP 18 02).
-4. Files: captures/<name>.json in the OBDMind folder (paths.captures_dir) (everything, VIN serial masked unless keep_vin) and
+4. Files: my-data/captures/<name>.json in the OBDMind folder (paths.captures_dir) (everything, VIN serial masked unless keep_vin) and
    ~/.obdmind/profiles/<make>/<id>.yaml (the draft profile; later runs pick it from the VIN).
 """
 

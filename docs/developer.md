@@ -66,7 +66,8 @@ Full source map: [Architecture](architecture.md).
 
 **Your car is not recognised or a module is missing.**
 Run `obdmind --link mx:auto --record mycar.jsonl scan`. The scan probes every address, writes a
-capture (`captures/`) and a draft profile (`~/.obdmind/profiles/`). Replay the recording
+capture (`my-data/captures/`), a recording (`my-data/recordings/`) and a draft profile
+(`~/.obdmind/profiles/`). Replay the recording
 while you fix the code: `--link sim:mycar.jsonl`. Do not commit the recording or capture: they
 contain the VIN.
 
@@ -123,7 +124,7 @@ The repository is set up for it:
 - `pytest` must pass and `obdmind profiles --check` must be clean; CI (`.github/workflows/ci.yml`)
   runs both on Windows and Linux, Python 3.10 and 3.13.
 - Tests never use the network or hardware: `tests/conftest.py` sets `OBDMIND_OFFLINE=1` and
-  points `OBDMIND_HOME` and `OBDMIND_REPORTS` at a temporary folder.
+  points `OBDMIND_HOME` and `OBDMIND_MY_DATA` at a temporary folder.
 - New adapter behaviour gets a fake that reproduces it; new vehicle behaviour gets a simulator
   scenario or a test with a fake.
 
@@ -131,6 +132,8 @@ The repository is set up for it:
 
 Branch, pull request, CI green, then merge. Keep out of commits: full VINs, captures,
 recordings, reports, and anything from `private/` (manufacturer data lives there, gitignored).
+Users who do not use GitHub send crash reports, vehicle scans and recipes as zips by email; how to
+use them is in [Sending files to the developer](send-to-developer.md#using-what-people-send).
 Code is MIT, profiles and code tables CC0: see [Data and licensing](licensing.md).
 
 ## Windows notes

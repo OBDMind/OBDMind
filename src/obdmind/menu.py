@@ -24,6 +24,7 @@ ACTIONS = [
     ("4", "Scan an unknown vehicle (find every module)"),
     ("5", "Try the demo vehicle (no adapter needed)"),
     ("6", "Choose another adapter"),
+    ("7", "Send to the developer: a vehicle scan, or a recipe that worked"),
     ("0", "Quit"),
 ]
 
@@ -56,7 +57,7 @@ class Menu:
             if choice == "0":
                 return 0
             action = {"1": self.read, "2": self.clear, "3": self.service, "4": self.scan,
-                      "5": self.demo, "6": self.choose_adapter}.get(choice)
+                      "5": self.demo, "6": self.choose_adapter, "7": self.share}.get(choice)
             if not action:
                 self.say("Type one of the numbers shown.")
                 continue
@@ -105,6 +106,20 @@ class Menu:
 
     def demo(self) -> None:
         self.run(["--link", "sim:demo", "report"])
+
+    def share(self) -> None:
+        """Make one zip in my-data/to-send for the person to email; nothing is sent."""
+        self.say("What would you like to send?")
+        self.say("  1. A vehicle scan (helps OBDMind name and cover this vehicle; scan it first with 4)")
+        self.say("  2. A recipe that was tried (a code clear or service reset you ran with a plan)")
+        what = {"1": "vehicle", "2": "recipe"}.get(self.ask("Choose 1 or 2: ").strip())
+        if not what:
+            self.say("Nothing made.")
+            return
+        hint = ("what happened on the vehicle, e.g. 'service light went off'" if what == "recipe"
+                else "anything you know about the vehicle")
+        note = self.ask(f"A short note ({hint}), or Enter to skip: ").strip()
+        self.run(["share", what] + (["--note", note] if note else []))
 
     def _identify(self) -> Any:
         """Open the vehicle, read its VIN and pick its profile. Returns (profile, link schemes)."""

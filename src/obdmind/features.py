@@ -252,7 +252,7 @@ def plan_clear_dtcs(profile: Optional[Profile], modules: Optional[List[str]] = N
     notes = "Clearing codes also resets readiness monitors (emissions tests)." if generic else ""
     notes = " ".join([notes] + tested_where + unconfirmed).strip()
     return Plan("Clear trouble codes", profile.name if profile else "generic OBD-II", steps,
-                verified=not unconfirmed, notes=notes)
+                verified=not unconfirmed, notes=notes, profile=profile.id if profile else "")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -301,7 +301,7 @@ def plan_service_reset(profile: Profile, params: Dict[str, Any]) -> Plan:
     tested, where = profiles.recipe_tested(profile, reset)
     notes = " ".join(x for x in (where, str(reset.get("notes", "")).strip()) if x)
     return Plan(f"Service reminder reset ({profile.name})", profile.name, steps,
-                verified=tested, notes=notes)
+                verified=tested, notes=notes, profile=profile.id)
 
 
 # ---------------------------------------------------------------------------------------------

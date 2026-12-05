@@ -96,6 +96,9 @@ service:                                   modules:
   after it worked on a real vehicle. Say which vehicle in the pull request.
 - Every service-reset recipe should read the values before and after the write, so the result is
   visible in the plan output.
+- No GitHub account? Send a scan of your vehicle (`obdmind share vehicle`) or a recipe you got
+  working (`obdmind share recipe`) by email instead: see
+  [Sending files to the developer](../docs/send-to-developer.md).
 
 Your own profiles can also live in `~/.obdmind/profiles/` (or `$OBDMIND_PROFILES`); a profile
 there overrides one with the same id here.

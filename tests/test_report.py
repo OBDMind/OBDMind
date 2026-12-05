@@ -49,7 +49,7 @@ def test_report_command_writes_a_file(tmp_path, obdmind_home):
     page = out.read_text(encoding="utf-8")
     assert "Catalytic converter efficiency below threshold" in page and "trouble codes" in page
     assert main(["--link", "sim:demo", "report", "--no-open"]) == 0             # default folder
-    assert list((obdmind_home / "reports").glob("*.html"))
+    assert list((obdmind_home / "my-data" / "reports").glob("*.html"))
 
 
 def test_status_line_bar_and_plain_mode():
@@ -98,7 +98,7 @@ def test_profile_read_saves_a_capture_without_the_vin(obdmind_home):
     assert len(saved) == 1
     path = pathlib.Path(saved[0][len("capture: "):])
     text = path.read_text(encoding="utf-8")
-    assert path.parent == obdmind_home / "captures" and '"kind": "profile-read"' in text
+    assert path.parent == obdmind_home / "my-data" / "captures" and '"kind": "profile-read"' in text
     assert "WB10M1300RZ000001" not in text and "codes" in text
 
 

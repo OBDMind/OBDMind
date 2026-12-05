@@ -15,7 +15,9 @@ with `README.md`, then `docs/architecture.md` for the source map.
 - **No manufacturer data in the repo.** Dealer-tool files, SGBD/ODX documentation and
   manufacturer trouble-code texts go only in `private/<make>/` (gitignored) or `~/.obdmind/data`.
   Profiles under `profiles/` are CC0 and must be written from observation.
-- **No personal data in commits:** no full VINs, no captures, no recordings.
+- **No personal data in commits:** no full VINs, no captures, no recordings. Everything OBDMind
+  writes for the user goes in `my-data/` (gitignored). Zips users email in (`my-data/to-send/`:
+  crash, vehicle, recipe; `docs/send-to-developer.md`) are read for fixes and profiles, not committed.
 - Commit or push only when the maintainer asks.
 
 ## Build and test

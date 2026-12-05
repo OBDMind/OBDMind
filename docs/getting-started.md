@@ -65,7 +65,7 @@ The scan needs no profile. It reads the VIN, takes the make from it, probes the 
 that make uses, and for every module that answers reads its identification and trouble codes.
 It also decodes the VIN (see below). It writes:
 
-- a capture: `captures/<make>-scan-<vin>-<time>.json` in the OBDMind folder (the VIN's serial part is
+- a capture: `my-data/captures/<make>-scan-<vin>-<time>.json` in the OBDMind folder (the VIN's serial part is
   hidden unless `--keep-vin`);
 - a draft profile: `~/.obdmind/profiles/<make>/`, used automatically next time (unless a shipped
   profile already matches the VIN).
@@ -114,19 +114,24 @@ obdmind --link mx:auto --record z4.jsonl dtc     # save every exchange
 obdmind --link sim:z4.jsonl dtc                   # replay it without the car
 ```
 
-Recordings are useful for bug reports and for writing tests. They contain the VIN: remove it
-before sharing.
+A name without a folder goes to `my-data/recordings/`, and `sim:<name>` finds it there.
+Recordings are useful for writing tests. They contain the full VIN: never share them (a crash
+report or a vehicle contribution in `my-data/to-send/` is the cleaned version to send).
 
 ## Where files go
 
+What OBDMind writes for you is in one folder, `my-data/`: in the OBDMind folder when running from
+it, `~/.obdmind/my-data/` for an installed copy.
+
 | Path | What |
 |---|---|
-| `captures/` (OBDMind folder; `~/.obdmind/captures/` for an installed copy) | scan and read results |
+| `my-data/reports/` | HTML reports |
+| `my-data/captures/` | scan and read results (VIN serial hidden) |
+| `my-data/recordings/` | `--record` files (full VIN: never shared) |
+| `my-data/to-send/` | zips made to be emailed to the developer: crash reports, vehicle scans, recipes ([Sending files to the developer](send-to-developer.md)) |
 | `~/.obdmind/profiles/` | your own and drafted profiles (override shipped ones with the same id) |
 | `~/.obdmind/plans/` | plans |
-| `~/.obdmind/reports/` | HTML reports (`reports/` of the repo when running from a checkout) |
 | `~/.obdmind/audit.jsonl` | every change sent and every refused request |
-| `crash-reports/` (next to `reports/`) | a zip saved when OBDMind itself fails, to email for a fix ([Crash reports](crash-reports.md)) |
 
-`OBDMIND_HOME` moves all of them; `OBDMIND_REPORTS` moves reports only; `OBDMIND_PROFILES` and
+`OBDMIND_MY_DATA` moves `my-data/`; `OBDMIND_HOME` moves `~/.obdmind`; `OBDMIND_PROFILES` and
 `OBDMIND_DATA` add profile and manufacturer-data folders.

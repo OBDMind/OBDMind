@@ -38,7 +38,9 @@ Plan 834d6d38: Clear trouble codes
    e.g. `echo yes | obdmind plan run`, or closed) nothing is sent. This raises the bar; a program
    that fakes a terminal could still get past it, which is why the MCP server has no tool that runs
    plans at all.
-3. **Record:** the plan is saved with who approved it and when.
+3. **Record:** the plan is saved with who approved it and when, and each step's answer
+   (`results`, `ran_at`). A recipe that worked can be sent to the developer with
+   `obdmind share recipe` ([Sending files to the developer](send-to-developer.md)).
 
 Plans from recipes not yet confirmed on a real vehicle carry a warning above the prompt. Recipes
 are marked confirmed in the profile once they worked (`verified: true`, `clear_verified: true`). A

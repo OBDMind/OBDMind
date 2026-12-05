@@ -13,14 +13,14 @@ optional online VIN decoder, see `--offline`).
 Nothing needs choosing in advance: the vehicle is identified from its VIN, a matching profile is
 used when there is exactly one, and otherwise every address the make uses is scanned (slower,
 and it also writes a capture and a draft profile, like `obdmind scan`). A read with a profile
-saves a capture too (`captures/<profile>-read-<time>.json` in the OBDMind folder, VIN hidden), so a later
+saves a capture too (`my-data/captures/<profile>-read-<time>.json` in the OBDMind folder, VIN hidden), so a later
 read can be compared with it.
 
 | Option | |
 |---|---|
 | `--from <capture.json>` | report from a saved capture (a scan or a profile read), no vehicle needed (codes are described with today's tables, and a profile read's modules are named from today's profile) |
 | `--scan` | scan every address even when a profile matches |
-| `--out <file>` | where to write it (default `<vehicle>-<time>.html` in `reports/` of the repo when running from a checkout, otherwise `~/.obdmind/reports/`; `OBDMIND_REPORTS` overrides) |
+| `--out <file>` | where to write it (default `<vehicle>-<time>.html` in `my-data/reports/`; see [Where files go](getting-started.md#where-files-go)) |
 | `--no-open` | do not open the browser |
 | `--keep-vin` | show the full VIN (default: serial hidden, so the page can be shared) |
 
