@@ -46,7 +46,7 @@ or [download it](docs/examples/report-corvette-c7.html).*
 
 ## How it differs from a scan tool
 
-- **No app:** a simple menu in a Command Prompt window, or typed commands.
+- **Two ways to use it:** a window with buttons, or typed commands (which AI agents use too).
 - **One command reads everything:** generic OBD-II and manufacturer (enhanced) codes from every
   module, shown in an HTML report in your browser, with the standard OBD-II data a scan tool
   shows: freeze frame, readiness monitors, on-board test results, current data.
@@ -89,24 +89,13 @@ or [download it](docs/examples/report-corvette-c7.html).*
 Terminal's default) type `.\obdmind` instead. Linux and macOS: see
 [Getting started](docs/getting-started.md#install).
 
-### The menu (easiest)
+### The window (easiest)
 
-Double-click **`obdmind.bat`** (or type `obdmind`). Pick the adapter once, then a number:
+Double-click **`obdmind.bat`** (or type `obdmind ui`). Pick the adapter, press **Connect**, then
+**Read codes**, **Clear codes**, **Service reminder**, **Record sensors** or **Send to developer**. Clearing shows exactly what will be sent
+and waits for you to type `yes`. See [The OBDMind window](docs/ui.md).
 
-```
-  1. Read trouble codes (report in your browser)
-  2. Clear engine trouble codes (generic OBD-II, any vehicle)
-  3. Reset the service reminder
-  4. Scan an unknown vehicle (find every module)
-  5. Try the demo vehicle (no adapter needed)
-  6. Choose another adapter
-  7. Send to the developer: a vehicle scan, or a recipe that worked
-  8. Record sensors to a CSV file (engine speed, temperatures, ...)
-  0. Quit
-```
-
-Clearing and resetting show exactly what will be sent and wait for you to type `yes`. The steps
-below do the same with commands.
+The steps below do the same with typed commands, in a Command Prompt opened in the OBDMind folder.
 
 ### Read trouble codes
 
@@ -148,8 +137,8 @@ Then close the Command Prompt and open a new one: `setx` saves it for good, but 
 see it. (`set OBDMIND_LINK=mx:auto` instead lasts until this window closes.) To get the question
 back, e.g. when you switch between adapters, clear it: `setx OBDMIND_LINK ""`.
 
-Distances are shown in miles. For kilometres, add `--units metric` to a command, or save it the
-same way: `setx OBDMIND_UNITS metric`.
+Distances are shown in miles. For kilometres, choose Metric in the window's **Settings** (every
+command uses it too), or add `--units metric` to one command.
 
 ### Clear trouble codes
 
@@ -250,8 +239,8 @@ Three files help, each one zip in `my-data/to-send/` to email to endurodave.dev@
 (nothing is sent automatically, the VIN serial is hidden, and each zip lists what it holds):
 
 - a **crash report**, saved automatically if OBDMind fails;
-- a **vehicle scan** (menu 7, or `obdmind share vehicle`), so your vehicle's modules get names;
-- a **recipe that worked** (menu 7, or `obdmind share recipe`): a code clear or service reset you
+- a **vehicle scan** (`obdmind share vehicle`), so your vehicle's modules get names;
+- a **recipe that worked** (`obdmind share recipe`): a code clear or service reset you
   got working on your vehicle, so other owners get it too.
 
 See [Sending files to the developer](docs/send-to-developer.md).
@@ -336,6 +325,7 @@ Yes. The code is MIT licensed, the vehicle profiles and code tables are public d
 |---|---|
 | [Getting started](docs/getting-started.md) | install, connect an adapter, first scan, record and replay |
 | [Commands](docs/commands.md) | every `obdmind` command and option |
+| [The OBDMind window](docs/ui.md) | `obdmind ui`: buttons to connect, read and clear codes, record sensors |
 | [The report (UI)](docs/report.md) | the HTML report of modules and codes; adding another UI |
 | [Trouble codes](docs/codes.md) | what a code means, its state, description tables, recording what you found |
 | [Safety and plans](docs/safety.md) | the safety gate, plans, the audit log |

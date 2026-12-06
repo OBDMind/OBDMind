@@ -28,8 +28,9 @@ to a file (`obdmind log`). Manufacturer sensors come later.
    (GM, BMW, Mercedes, motorcycles).
 6. **MX improvements:** multi-frame transmit for long writes; manufacturer modules on the older
    buses (generic OBD-II works there already).
-7. **UI:** done: the HTML report (`obdmind report`). Next: a live local page with Connect and
-   Read buttons (`obdmind ui`) reusing the same page; a mobile app later.
+7. **UI:** done: the HTML report (`obdmind report`) and the window (`obdmind ui`: connect, read and
+   clear codes, record sensors). Next: installers without Python, AI control through MCP, the
+   service reset in the window ([plan](ui_plan.md)).
 8. **Release:** publish on PyPI.
 9. **Manufacturer sensors:** sensors from profiles (UDS identifiers, written from observation) in
    `obdmind log` beside the generic ones; an MCP tool to record (read-only). See

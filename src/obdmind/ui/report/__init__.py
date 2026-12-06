@@ -261,7 +261,7 @@ def _sensors(obd: Optional[ObdDataView]) -> str:
            "for a set time: <code>obdmind --link mx:auto log</code> records the basic set (marked "
            "&#9679;) until Ctrl+C; name others to pick them, e.g. "
            "<code>obdmind --link mx:auto log rpm,coolant,speed --for 10m</code>. "
-           "In the menu: 8. Files go to my-data/logs.</p>"]
+           "In the OBDMind window: Record sensors. Files go to my-data/logs.</p>"]
     if obd is None or obd.current_data is None:
         return "\n".join(out + ['<p class="na">The supported sensors were not read.</p>'])
     seen, rows = set(), []

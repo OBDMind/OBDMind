@@ -52,7 +52,7 @@ recorded when it stored a code (generic OBD-II mode 02, frame 0): the code, then
 engine speed, load, coolant temperature, fuel trims, vehicle speed and throttle position. It is
 read on every report, profile read or scan, at the cost of a few requests. Only the PIDs the ECU
 says it supports (its mode 02 bitmaps) and OBDMind can decode (`PIDS` in `protocols/j1979.py`)
-are asked for. Values follow the units setting (`--units`, default US: °F, mph, psi).
+are asked for. Values follow the units setting (the window's Settings, or `--units`; default US: °F, mph, psi).
 
 When no ECU holds one, the section says "No freeze frame is stored" (normal when no emissions code
 is stored, and after codes are cleared). A report made from a capture

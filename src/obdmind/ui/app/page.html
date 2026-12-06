@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBDMind</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2129; --muted: #6b7280; --line: #e5e7eb; --head: #f6f7f9;
+    --side: #f3f4f6; --accent: #2563eb; --accent-fg: #ffffff; --accent-soft: #dbeafe;
+    --code-bg: #fff7ed; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161a; --fg: #e6e8eb; --muted: #9aa1ab; --line: #2b2f36; --head: #1c1f24;
+            --side: #0f1114; --accent: #3b82f6; --accent-fg: #ffffff; --accent-soft: #1e293b;
+            --code-bg: #2a2118; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); display: flex; flex-direction: column;
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* top bar */
+  .top { display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+  .logo { font-weight: 700; font-size: 17px; letter-spacing: .01em; }
+  .logo span { color: var(--accent); }
+  .conn { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.on { background: var(--ok); }
+  .dot.ai { background: #a855f7; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; display: flex; align-items: center; gap: 6px; }
+
+  /* layout */
+  .body { flex: 1; display: flex; min-height: 0; }
+  nav { width: 220px; background: var(--side); border-right: 1px solid var(--line); padding: 14px 10px;
+        display: flex; flex-direction: column; gap: 2px; }
+  nav button { all: unset; cursor: pointer; padding: 9px 12px; border-radius: 7px; display: flex; gap: 10px;
+               align-items: center; font-size: 14px; }
+  nav button:hover { background: var(--head); }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  nav .ico { width: 18px; text-align: center; }
+  nav .sep { height: 1px; background: var(--line); margin: 10px 4px; }
+  nav .foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 8px 12px; }
+  main { flex: 1; overflow: auto; padding: 24px 28px; min-width: 0; }
+  section.panel { display: none; max-width: 980px; }
+  section.panel.show { display: block; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  h2 { font-size: 16px; margin: 22px 0 8px; }
+
+  /* pieces */
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  select, input[type=text] { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+                             border-radius: 7px; padding: 8px 10px; min-width: 320px; }
+  .btn { font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 7px;
+         padding: 8px 16px; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+  .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); font-weight: 600; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .tiles { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 150px; }
+  .tile b { display: block; font-size: 20px; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .err { color: var(--bad); }
+  .progress { display: none; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; margin: 12px 0; }
+  .progress.show { display: flex; }
+  .spin { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+          animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  iframe.report { width: 100%; height: 68vh; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .mock { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--warn);
+          border: 1px solid var(--warn); border-radius: 4px; padding: 0 6px; margin-left: 8px; vertical-align: middle; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; }
+  .grid label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  pre { background: var(--head); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+       background: var(--head); padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  td.mono { font-family: ui-monospace, Consolas, monospace; }
+
+  /* confirm dialog */
+  .veil { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; }
+  .veil.show { display: flex; }
+  .dialog { background: var(--bg); border-radius: 12px; padding: 22px 24px; width: 680px; max-width: 92vw;
+            box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .dialog h3 { margin: 0 0 6px; font-size: 18px; }
+  .dialog input { min-width: 0; width: 120px; }
+  .warn { color: var(--warn); }
+  a { color: var(--accent); }
+  td.ok { color: var(--ok); font-weight: 600; } td.bad { color: var(--bad); font-weight: 600; }
+  .hint { border-left: 3px solid var(--accent); background: var(--head); padding: 8px 12px; border-radius: 0 6px 6px 0;
+          font-size: 14px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="logo">OBD<span>Mind</span></div>
+  <div class="conn">
+    <div class="pill" title="Coming: control OBDMind from your own AI app"><span class="dot"></span><span>No AI connected</span></div>
+    <div class="pill"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></div>
+  </div>
+</div>
+
+<div class="body">
+  <nav>
+    <button data-p="connect" class="active"><span class="ico">🔌</span>Vehicle</button>
+    <button data-p="read"><span class="ico">📋</span>Read codes</button>
+    <button data-p="clear"><span class="ico">🧹</span>Clear codes</button>
+    <button data-p="record"><span class="ico">📈</span>Record sensors</button>
+    <button data-p="service"><span class="ico">🔧</span>Service reminder</button>
+    <button data-p="share"><span class="ico">📤</span>Send to developer</button>
+    <div class="sep"></div>
+    <button data-p="ai"><span class="ico">✨</span>Connect your AI</button>
+    <button data-p="settings"><span class="ico">⚙️</span>Settings</button>
+    <div class="foot">OBDMind <span id="ver"></span></div>
+  </nav>
+
+  <main>
+    <!-- Vehicle -->
+    <section class="panel show" id="p-connect">
+      <h1>Vehicle</h1>
+      <p class="lead">Plug the adapter into the OBD port, turn the ignition on, then connect.</p>
+      <div class="card">
+        <div class="row">
+          <select id="adapter"><option value="">looking for adapters…</option></select>
+          <button class="btn primary" id="btnConnect" disabled>Connect</button>
+          <button class="btn" id="btnDisconnect" style="display:none">Disconnect</button>
+        </div>
+        <div class="progress" id="connProg"><div class="spin"></div><span class="stat">connecting</span></div>
+        <p class="err" id="connErr"></p>
+        <p class="small muted">Bluetooth adapters must be paired in the system's settings first. No adapter? Pick a simulated vehicle.</p>
+      </div>
+      <div class="card" id="vehicleCard" style="display:none">
+        <h2 style="margin-top:0" id="vehName">vehicle</h2>
+        <div class="tiles">
+          <div class="tile"><b id="vehBat">–</b><span>battery</span></div>
+          <div class="tile"><b id="vehVin" style="font-size:15px;font-family:ui-monospace,Consolas,monospace">–</b><span>VIN</span></div>
+          <div class="tile"><b id="vehProf" style="font-size:15px">–</b><span>profile</span></div>
+          <div class="tile"><b id="vehAd" style="font-size:15px">–</b><span>adapter</span></div>
+        </div>
+        <p class="warn small" id="vehLow" style="display:none">The battery is low: start the engine, or charge it, before long reads or recordings.</p>
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" onclick="show('read'); readCodes()">Read codes</button>
+          <button class="btn" onclick="show('record')">Record sensors</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Read codes -->
+    <section class="panel" id="p-read">
+      <h1>Read codes</h1>
+      <p class="lead">Reads the trouble codes of every module and explains each one. Nothing is changed.</p>
+      <div class="row">
+        <button class="btn primary" id="btnRead" onclick="readCodes()">Read codes</button>
+        <button class="btn" id="btnSave" disabled onclick="saveReport()">Save report…</button>
+        <span class="small muted" id="saved"></span>
+      </div>
+      <label class="row small" style="margin-top:10px"><input type="checkbox" id="scanAll">
+        Unknown vehicle: try every address (a scan: slower, finds modules no profile lists)</label>
+      <p class="hint" id="scanHint" style="display:none">This vehicle has no profile yet, so OBDMind scans it. To help
+        name its modules for everyone, <a href="#" onclick="show('share');return false">send the scan to the developer</a>.</p>
+      <div class="progress" id="readProg"><div class="spin"></div><span class="stat">reading</span></div>
+      <p class="err" id="readErr"></p>
+      <iframe class="report" id="report" style="display:none" sandbox="allow-same-origin"></iframe>
+    </section>
+
+    <!-- Clear codes -->
+    <section class="panel" id="p-clear">
+      <h1>Clear codes</h1>
+      <p class="lead">OBDMind first shows exactly what it will send. Nothing is sent until you type <b>yes</b>.</p>
+      <div class="hint">Clear codes after the repair: a code whose fault is still there comes back. Clearing also
+        resets the readiness monitors, so an emissions test right afterwards may fail until you have driven a while.</div>
+      <div class="row"><button class="btn primary" id="btnPrepare" onclick="prepareClear()">Prepare</button>
+        <span class="small muted">makes the plan; nothing is sent</span></div>
+      <div class="progress" id="clearProg"><div class="spin"></div><span class="stat">working</span></div>
+      <p class="err" id="clearErr"></p>
+      <div class="card" id="clearChoose" style="display:none; margin-top:14px">
+        <h2 style="margin-top:0">What to clear</h2>
+        <div class="grid" id="clearMods"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" onclick="prepareClear(true)">Update the plan</button></div>
+      </div>
+      <div class="card" id="clearPlan" style="display:none; margin-top:14px">
+        <h2 style="margin-top:0" class="pTitle"></h2>
+        <p class="small muted pNotes"></p>
+        <p class="small warn pWarn" style="display:none">This recipe has not been confirmed on a vehicle of this
+          type yet. The vehicle may refuse it (then nothing changes), or it may change something else.</p>
+        <table>
+          <thead><tr><th>Module</th><th>Request</th><th>What it does</th></tr></thead>
+          <tbody class="pSteps"></tbody>
+        </table>
+        <div class="row" style="margin-top:14px"><button class="btn danger pGo" onclick="confirmDialog(true, 'clear')">Clear codes…</button></div>
+      </div>
+      <div class="card" id="clearResult" style="display:none">
+        <h2 style="margin-top:0" class="rTitle"></h2>
+        <table><thead><tr><th>Step</th><th>Result</th><th>Answer</th></tr></thead><tbody class="rRows"></tbody></table>
+        <div class="row" style="margin-top:14px"><button class="btn primary" onclick="show('read'); readCodes()">Read codes again</button></div>
+      </div>
+    </section>
+
+    <!-- Record sensors -->
+    <section class="panel" id="p-record">
+      <h1>Record sensors</h1>
+      <p class="lead">Writes the chosen sensors to a CSV file with time stamps; it opens in Excel. Record with the engine running.</p>
+      <div class="progress" id="sensProg"><div class="spin"></div><span class="stat">asking the vehicle</span></div>
+      <p class="err" id="recErr"></p>
+      <div class="card" id="recCard" style="display:none">
+        <h2 style="margin-top:0">Sensors <span class="small muted">(the basic set is ticked)</span></h2>
+        <div class="row small" style="margin-bottom:8px">
+          <a href="#" onclick="tick('basic');return false">basic set</a> ·
+          <a href="#" onclick="tick('all');return false">all</a> ·
+          <a href="#" onclick="tick('none');return false">none</a>
+        </div>
+        <div class="grid" id="sensors"></div>
+        <h2>How long</h2>
+        <div class="row">
+          <select id="dur" style="min-width:200px">
+            <option value="">until I press Stop</option><option value="60">1 minute</option>
+            <option value="300" selected>5 minutes</option><option value="600">10 minutes</option>
+            <option value="1800">30 minutes</option><option value="3600">1 hour</option>
+          </select>
+          <button class="btn primary" id="btnRec" onclick="recordToggle()">Start</button>
+        </div>
+        <p class="small" id="recStat"></p>
+        <div class="row" id="recDone" style="display:none"><button class="btn" onclick="showFile()">Show the file</button></div>
+      </div>
+    </section>
+
+    <!-- Service -->
+    <section class="panel" id="p-service">
+      <h1>Service reminder</h1>
+      <p class="lead">Reset the service reminder after a service. OBDMind shows exactly what it will send;
+        nothing is sent until you type <b>yes</b>.</p>
+      <p class="muted" id="svcNoConn">Connect to a vehicle first.</p>
+      <div class="progress" id="svcProg"><div class="spin"></div><span class="stat">reading</span></div>
+      <p class="err" id="svcErr"></p>
+      <div class="card" id="svcNone" style="display:none">
+        <p>OBDMind has no service-reset recipe for this vehicle yet (<span id="svcVehicle"></span>).</p>
+        <p class="small muted" id="svcHave"></p>
+        <p class="small">Found how to do it on your vehicle? A recipe that worked can be sent to the developer, so
+          others get it too: see <a href="#" onclick="show('share');return false">Send to developer</a>.</p>
+      </div>
+      <div class="card" id="svcForm" style="display:none">
+        <h2 style="margin-top:0" id="svcTitle"></h2>
+        <div id="svcStatusBox"><h2>Now in the vehicle</h2>
+          <table><thead><tr><th>Value</th><th>Now</th></tr></thead><tbody id="svcStatus"></tbody></table></div>
+        <h2>After the reset</h2>
+        <div id="svcParams"></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" onclick="prepareService()">Prepare</button>
+          <span class="small muted">makes the plan; nothing is sent</span></div>
+      </div>
+      <div class="card" id="svcPlan" style="display:none">
+        <h2 style="margin-top:0" class="pTitle"></h2>
+        <p class="small muted pNotes"></p>
+        <p class="small warn pWarn" style="display:none">This recipe has not been confirmed on a vehicle of this
+          type yet. The vehicle may refuse it (then nothing changes), or it may change something else.</p>
+        <table>
+          <thead><tr><th>Module</th><th>Request</th><th>What it does</th></tr></thead>
+          <tbody class="pSteps"></tbody>
+        </table>
+        <div class="row" style="margin-top:14px"><button class="btn danger pGo" onclick="confirmDialog(true, 'svc')">Reset…</button></div>
+      </div>
+      <div class="card" id="svcResult" style="display:none">
+        <h2 style="margin-top:0" class="rTitle"></h2>
+        <table><thead><tr><th>Step</th><th>Result</th><th>Answer</th></tr></thead><tbody class="rRows"></tbody></table>
+        <p class="small" id="svcShare" style="display:none">This recipe was not confirmed on this vehicle before. If the
+          reminder is reset on the dashboard, please <a href="#" onclick="show('share');return false">send it to the developer</a>
+          so others get it too.</p>
+        <div class="row" style="margin-top:14px"><button class="btn primary" onclick="loadService()">Read the values again</button></div>
+      </div>
+    </section>
+
+    <!-- Send to the developer -->
+    <section class="panel" id="p-share">
+      <h1>Send to the developer</h1>
+      <p class="lead">Help OBDMind cover more vehicles: OBDMind makes one zip file, and you email it. Nothing is sent
+        by OBDMind. The VIN's serial number, your name and your folders are left out.</p>
+      <div class="card">
+        <label class="row"><input type="radio" name="what" value="vehicle" checked>
+          <b>A vehicle scan</b> <span class="small muted">so your vehicle's modules get names in OBDMind</span></label>
+        <p class="small muted" style="margin:4px 0 0 26px" id="shareScan"></p>
+        <label class="row" style="margin-top:12px"><input type="radio" name="what" value="recipe">
+          <b>A recipe that worked</b> <span class="small muted">a code clear or service reset you ran</span></label>
+        <div style="margin:6px 0 0 26px"><select id="sharePlan" style="min-width:420px"></select></div>
+        <h2>A note (optional)</h2>
+        <input type="text" id="shareNote" style="width:100%" placeholder="what you saw, e.g. the service light went off">
+        <div class="row" style="margin-top:12px"><button class="btn primary" onclick="makeShare()">Make the zip</button></div>
+        <p class="err" id="shareErr"></p>
+      </div>
+      <div class="card" id="shareDone" style="display:none">
+        <h2 style="margin-top:0">Ready to send</h2>
+        <p>Email this file to <b id="shareEmail"></b>, with a line about your vehicle:</p>
+        <pre id="sharePath"></pre>
+        <div class="row"><button class="btn" onclick="call('open_folder', sharePath)">Show the file</button></div>
+        <details style="margin-top:10px"><summary class="small">What is in it</summary><pre id="shareWhat"></pre></details>
+      </div>
+    </section>
+
+    <!-- AI -->
+    <section class="panel" id="p-ai">
+      <h1>Connect your AI <span class="mock">coming soon</span></h1>
+      <p class="lead">Ask your own AI app (Claude, Copilot, Gemini, a local model, …) in plain words to read the codes,
+        explain them, or record sensors, and watch it happen here.</p>
+      <div class="card">
+        <h2 style="margin-top:0">How it will work</h2>
+        <ul>
+          <li>Your AI app stays the one you use, on your own account. OBDMind never sees your AI password or key.</li>
+          <li>You connect it once, from this page: one click for Claude Desktop, ready-made settings to paste for other AI apps.</li>
+          <li>The AI can read the vehicle and prepare a code clear or a service reset. <b>Only you can send a change</b>,
+            here in this window, by typing <b>yes</b>.</li>
+        </ul>
+        <p class="small muted">Today, people comfortable with settings files can already connect an AI app to OBDMind:
+          see “AI agents (MCP)” in the documentation (<code>docs/ai-agents.md</code>).</p>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="panel" id="p-settings">
+      <h1>Settings</h1>
+      <div class="card">
+        <div class="row"><span style="width:140px">Units</span>
+          <select id="unitsSel" style="min-width:260px" onchange="setUnits()">
+            <option value="us">US: miles, mph, °F, psi</option>
+            <option value="metric">Metric: km, km/h, °C, kPa</option>
+          </select>
+          <span class="small muted" id="unitsMsg"></span></div>
+        <p class="small muted" style="margin:6px 0 0 150px">For reports, sensor recordings and the service reminder, here
+          and in every <code>obdmind</code> command. Vehicles keep metric values; only what you see changes.</p>
+        <p class="small warn" id="unitsEnv" style="display:none; margin:6px 0 0 150px"></p>
+        <div class="row" style="margin-top:12px"><span style="width:140px">Your files</span>
+          <button class="btn" onclick="call('open_folder', '')">Open the my-data folder</button>
+          <span class="small muted">reports, recordings, sensor logs</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="veil" id="veil">
+  <div class="dialog">
+    <h3 id="dlgTitle">Send to the vehicle?</h3>
+    <p class="small">OBDMind will send these requests, and nothing else:</p>
+    <pre id="dlgReqs"></pre>
+    <p class="small warn" id="dlgWarn" style="display:none">Not confirmed on a vehicle of this type yet.</p>
+    <p>Type <b>yes</b> to send: <input type="text" id="yes" autocomplete="off" spellcheck="false"></p>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" onclick="confirmDialog(false)">Cancel</button>
+      <button class="btn danger" id="btnSend" disabled onclick="sendPlan()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TOKEN = "__OBDMIND_TOKEN__";
+const SERVED = TOKEN !== "__OBDMIND_" + "TOKEN__";        // the browser server put a real token in
+
+// Three ways to reach the Python side: the pywebview bridge, the browser server, or (a page opened
+// as a plain file) a stand-in, so the look can be checked anywhere.
+async function call(name, ...args) {
+  if (window.pywebview && window.pywebview.api && window.pywebview.api[name]) return window.pywebview.api[name](...args);
+  if (SERVED) {
+    const r = await fetch("/api/" + name, {method: "POST", headers: {"X-OBDMind-Token": TOKEN, "Content-Type": "application/json"},
+                                           body: JSON.stringify({args})});
+    return r.json();
+  }
+  return PREVIEW[name] ? PREVIEW[name](...args) : {ok: false, error: "preview"};
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const PREVIEW = {
+  version: async () => "(preview)", units: async () => ({system: "us", env: "", saved: "us"}), status: async () => "working",
+  set_units: async c => ({ok: true, system: c, env: ""}),
+  adapters: async () => [{spec: "sim:demo", label: "simulated car (demo, no adapter needed)"}],
+  connect: async () => (await wait(500), {ok: true, vehicle: "2015 Chevrolet Corvette Stingray", vin: "1G1YB2D7XF5******",
+                                          profile: "chevrolet-corvette-c7", battery: 12.6, adapter: "OBDLink MX"}),
+  read_codes: async () => (await wait(700), {ok: true, codes: 0, modules: 9, html: "<p style='font-family:system-ui'>(the report)</p>"}),
+  sensors: async () => ({ok: true, sensors: ["rpm","speed","coolant","load","throttle","maf","timing","voltage","oil_temp"]
+                         .map((n, i) => ({name: n, label: n, unit: "", basic: i < 8}))}),
+  clear_plan: async () => ({ok: true, id: "x", title: "Clear trouble codes", vehicle: "demo", verified: true, notes: "",
+                            changes: 1, steps: [{module: "obd", request: "04", description: "generic OBD-II mode 04", change: true}]}),
+};
+
+let connected = false, lastHtml = "", sensorsLoaded = false, recPath = "", recTimer = null, sharePath = "";
+let profile = "", serviceLoaded = false;
+const plans = {clear: null, svc: null};       // the plan each panel shows; only a shown plan can be sent
+let dialogFor = null;
+
+function show(name) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.p === name));
+  document.querySelectorAll("section.panel").forEach(s => s.classList.toggle("show", s.id === "p-" + name));
+  if (name === "record" && connected && !sensorsLoaded) loadSensors();
+  if (name === "service" && connected && !serviceLoaded) loadService();
+  if (name === "share") loadShare();
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.p));
+
+async function withProgress(el, fn) {
+  el.classList.add("show");
+  const t = setInterval(async () => { const s = await call("status"); if (s) el.querySelector(".stat").textContent = s; }, 300);
+  try { return await fn(); } finally { clearInterval(t); el.classList.remove("show"); }
+}
+
+async function init() {
+  $("ver").textContent = await call("version");
+  const u = await call("units");
+  $("unitsSel").value = u.system;
+  showUnitsEnv(u.env);
+  const sel = $("adapter");
+  const list = await call("adapters");
+  sel.innerHTML = list.map(a => `<option value="${esc(a.spec)}">${esc(a.label)}</option>`).join("");
+  $("btnConnect").disabled = false;
+}
+
+function setConnected(r) {
+  connected = !!r; sensorsLoaded = false; serviceLoaded = false; plans.clear = plans.svc = null;
+  profile = r ? r.profile : "";
+  for (const id of ["clearChoose", "clearPlan", "clearResult", "svcNone", "svcForm", "svcPlan", "svcResult", "recCard"])
+    $(id).style.display = "none";
+  $("svcNoConn").style.display = connected ? "none" : "";
+  $("scanAll").checked = connected && !profile;
+  $("connDot").classList.toggle("on", connected);
+  $("connText").textContent = connected ? r.vehicle : "Not connected";
+  $("vehicleCard").style.display = connected ? "" : "none";
+  $("btnDisconnect").style.display = connected ? "" : "none";
+  if (!connected) return;
+  $("vehName").textContent = r.vehicle;
+  $("vehBat").textContent = r.battery != null ? r.battery.toFixed(1) + " V" : "–";
+  $("vehLow").style.display = r.battery != null && r.battery < 12.2 ? "" : "none";
+  $("vehVin").textContent = r.vin || "–";
+  $("vehProf").textContent = r.profile || "none (scans)";
+  $("vehAd").textContent = r.adapter || "–";
+}
+
+$("btnConnect").onclick = async () => {
+  $("connErr").textContent = ""; $("btnConnect").disabled = true;
+  const r = await withProgress($("connProg"), () => call("connect", $("adapter").value));
+  $("btnConnect").disabled = false;
+  if (!r.ok) { $("connErr").textContent = r.error; setConnected(null); return; }
+  setConnected(r);
+};
+$("btnDisconnect").onclick = async () => { await call("disconnect"); setConnected(null); };
+
+async function readCodes() {
+  $("readErr").textContent = ""; $("saved").textContent = ""; $("btnRead").disabled = true;
+  const scan = $("scanAll").checked;
+  const r = await withProgress($("readProg"), () => call("read_codes", scan));
+  $("btnRead").disabled = false;
+  if (!r.ok) { $("readErr").textContent = r.error; return; }
+  $("scanHint").style.display = scan && !profile ? "" : "none";
+  lastHtml = r.html;
+  const f = $("report"); f.srcdoc = r.html; f.style.display = ""; $("btnSave").disabled = false;
+}
+
+async function saveReport() {
+  const r = await call("save_report");
+  if (r.ok) { $("saved").textContent = "saved: " + r.path; return; }
+  if (r.download) {                                     // in the browser: a download
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lastHtml], {type: "text/html"}));
+    a.download = "obdmind-report.html"; a.click(); return;
+  }
+  if (!r.cancelled) $("saved").textContent = r.error;
+}
+
+// -- plans: clear codes and service reset share the same show / confirm / send / result steps
+function showPlan(kind, r) {
+  plans[kind] = r;
+  const card = $(kind + "Plan");
+  card.querySelector(".pTitle").textContent = `${r.title}: ${r.vehicle}`;
+  card.querySelector(".pNotes").textContent = r.notes;
+  card.querySelector(".pWarn").style.display = r.verified ? "none" : "";
+  card.querySelector(".pSteps").innerHTML = r.steps.map(s =>
+    `<tr><td>${esc(s.module)}</td><td class="mono">${esc(s.request)}</td><td>${esc(s.description)}` +
+    `${s.change ? "" : ' <span class="small muted">(read)</span>'}</td></tr>`).join("");
+  const go = card.querySelector(".pGo");
+  go.textContent = `${kind === "clear" ? "Clear codes" : "Reset"} (${r.changes} change${r.changes === 1 ? "" : "s"})…`;
+  go.disabled = r.changes === 0;
+  card.style.display = "";
+  $(kind + "Result").style.display = "none";
+}
+
+function confirmDialog(on, kind) {
+  $("veil").classList.toggle("show", on); $("yes").value = ""; $("btnSend").disabled = true;
+  if (!on) { dialogFor = null; return; }
+  const plan = plans[kind];
+  if (!plan) return;
+  dialogFor = kind;
+  $("dlgTitle").textContent = plan.title + "?";
+  const steps = plan.steps.filter(s => s.change);
+  const w = Math.max(...steps.map(s => s.request.length));
+  $("dlgReqs").textContent = steps.map(s => `${s.request.padEnd(w)}  →  ${s.module}: ${s.description}`).join("\n");
+  $("dlgWarn").style.display = plan.verified ? "none" : "";
+  $("yes").focus();
+}
+$("yes").oninput = () => $("btnSend").disabled = $("yes").value.trim().toLowerCase() !== "yes";
+$("yes").onkeydown = e => { if (e.key === "Enter" && !$("btnSend").disabled) sendPlan(); if (e.key === "Escape") confirmDialog(false); };
+
+async function sendPlan() {
+  const kind = dialogFor, plan = plans[kind], typed = $("yes").value;
+  confirmDialog(false);
+  if (!plan) return;
+  $(kind + "Plan").style.display = "none";
+  const r = await withProgress($(kind + "Prog"), () => call("run_plan", plan.id, typed));
+  plans[kind] = null;
+  if (!r.results) { $(kind + "Err").textContent = r.error; return; }
+  const card = $(kind + "Result");
+  card.querySelector(".rTitle").textContent = r.ok ? "Done: the vehicle accepted every request" : "Not everything worked";
+  card.querySelector(".rRows").innerHTML = r.results.map(x =>
+    `<tr><td>${x.step}</td><td class="${x.ok ? "ok" : "bad"}">${x.ok ? "OK" : "refused"}</td>
+     <td class="mono">${esc(x.answer || "")} ${esc(x.nrc || "")} ${esc(x.error || "")}</td></tr>`).join("");
+  if (kind === "svc") $("svcShare").style.display = r.ok && !r.verified ? "" : "none";
+  card.style.display = "";
+}
+
+// -- clear codes
+async function prepareClear(update) {
+  $("clearErr").textContent = ""; $("clearResult").style.display = "none";
+  let mods = null, generic = null;
+  if (update) {
+    mods = [...document.querySelectorAll("#clearMods input[data-m]:checked")].map(c => c.dataset.m);
+    const g = document.querySelector("#clearMods input[data-generic]");
+    generic = g ? g.checked : false;
+  }
+  const r = await withProgress($("clearProg"), () => call("clear_plan", mods, generic));
+  if (!r.ok) { $("clearErr").textContent = r.error; $("clearPlan").style.display = "none"; plans.clear = null; return; }
+  if (!update) {
+    const boxes = [];
+    if (r.generic_possible)
+      boxes.push(`<label><input type="checkbox" data-generic="1" ${r.generic ? "checked" : ""}> <span>generic OBD-II (engine and emissions)</span></label>`);
+    for (const m of r.modules)
+      boxes.push(`<label><input type="checkbox" data-m="${esc(m)}" ${r.chosen.includes(m) ? "checked" : ""}> <span>${esc(m)}</span></label>`);
+    $("clearMods").innerHTML = boxes.join("");
+    $("clearChoose").style.display = r.modules.length ? "" : "none";
+  }
+  showPlan("clear", r);
+}
+
+// -- service reminder
+async function loadService() {
+  $("svcErr").textContent = "";
+  for (const id of ["svcNone", "svcForm", "svcPlan", "svcResult"]) $(id).style.display = "none";
+  const r = await withProgress($("svcProg"), () => call("service_info"));
+  if (!r.ok) { $("svcErr").textContent = r.error; return; }
+  serviceLoaded = true;
+  if (!r.available) {
+    $("svcVehicle").textContent = r.vehicle + (r.profile ? `, profile ${r.profile}` : ", no profile");
+    $("svcHave").textContent = r.vehicles.length ? "Vehicles with a recipe so far: " + r.vehicles.join(", ") +
+      ". To try it without one: the simulated BMW motorcycle on the Vehicle page." : "";
+    $("svcNone").style.display = "";
+    return;
+  }
+  $("svcTitle").textContent = r.vehicle;
+  const st = Object.entries(r.status || {});
+  $("svcStatusBox").style.display = st.length ? "" : "none";
+  $("svcStatus").innerHTML = st.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.error ? '<span class="err">' + esc(v.error) + "</span>"
+    : esc(v.value) + " " + esc(v.unit)}</td></tr>`).join("");
+  $("svcParams").innerHTML = r.params.map(p => {
+    const type = p.name === "date" ? "date" : (["mi", "km"].includes(p.name) ? "number" : "text");
+    const label = p.name === "date" ? "Next service date" : p.name === "mi" ? "Distance to the next service (miles)"
+      : p.name === "km" ? "Distance to the next service (km)" : p.name;
+    return `<div class="row" style="margin:8px 0"><span style="width:280px">${esc(label)}</span>
+      <input type="${type}" data-p="${esc(p.name)}" value="${esc(p.default)}" style="min-width:200px;font:inherit;padding:7px 10px;
+        border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--fg)">
+      <span class="small muted" style="flex-basis:100%;margin-left:290px">${esc(p.help)}</span></div>`;
+  }).join("");
+  $("svcForm").style.display = "";
+}
+
+async function prepareService() {
+  $("svcErr").textContent = "";
+  const values = {};
+  document.querySelectorAll("#svcParams input").forEach(i => values[i.dataset.p] = i.value);
+  const r = await withProgress($("svcProg"), () => call("service_plan", values));
+  if (!r.ok) { $("svcErr").textContent = r.error; return; }
+  showPlan("svc", r);
+}
+
+// -- settings
+function showUnitsEnv(env) {
+  $("unitsEnv").style.display = env ? "" : "none";
+  $("unitsEnv").textContent = env ? `OBDMIND_UNITS=${env} is set on this computer: typed commands use that, ` +
+    "not this setting (this window uses the setting)." : "";
+}
+async function setUnits() {
+  const r = await call("set_units", $("unitsSel").value);
+  if (!r.ok) { $("unitsMsg").textContent = r.error; return; }
+  $("unitsMsg").textContent = "saved: the next read and recording use it";
+  showUnitsEnv(r.env);
+  serviceLoaded = false;                      // the service values are shown in the new units next time
+}
+
+// -- send to the developer
+async function loadShare() {
+  const r = await call("share_options");
+  if (!r.ok) return;
+  $("shareScan").textContent = r.scan ? `The newest scan: ${r.scan}` :
+    "No scan yet: on Read codes, tick “Unknown vehicle: try every address”, then read.";
+  document.querySelector('input[name=what][value=vehicle]').disabled = !r.scan;
+  const sel = $("sharePlan");
+  sel.innerHTML = r.plans.length ? r.plans.map(p => `<option value="${esc(p.id)}">${esc(p.ran_at.replace("T", " "))}: ${esc(p.title)}` +
+    ` (${p.ok ? "worked" : "failed"})</option>`).join("") : "<option value=''>no plan has been run yet</option>";
+  document.querySelector('input[name=what][value=recipe]').disabled = !r.plans.length;
+  if (!r.scan && r.plans.length) document.querySelector('input[name=what][value=recipe]').checked = true;
+}
+
+async function makeShare() {
+  $("shareErr").textContent = ""; $("shareDone").style.display = "none";
+  const what = document.querySelector("input[name=what]:checked").value;
+  const r = await call("share_make", what, $("sharePlan").value, $("shareNote").value);
+  if (!r.ok) { $("shareErr").textContent = r.error; return; }
+  sharePath = r.path;
+  $("shareEmail").textContent = r.email; $("sharePath").textContent = r.path; $("shareWhat").textContent = r.message;
+  $("shareDone").style.display = "";
+}
+
+// -- record sensors
+async function loadSensors() {
+  $("recErr").textContent = "";
+  const r = await withProgress($("sensProg"), () => call("sensors"));
+  if (!r.ok) { $("recErr").textContent = r.error; return; }
+  sensorsLoaded = true;
+  $("sensors").innerHTML = r.sensors.map(x =>
+    `<label title="${esc(x.label)}${x.unit ? " (" + esc(x.unit) + ")" : ""}"><input type="checkbox" value="${esc(x.name)}"
+      data-basic="${x.basic ? 1 : 0}" ${x.basic ? "checked" : ""}> <span>${esc(x.label)}</span></label>`).join("");
+  $("recCard").style.display = "";
+}
+function tick(which) {
+  document.querySelectorAll("#sensors input").forEach(c => c.checked = which === "all" || (which === "basic" && c.dataset.basic === "1"));
+}
+
+async function recordToggle() {
+  if (recTimer) { await call("record_stop"); return; }
+  const names = [...document.querySelectorAll("#sensors input:checked")].map(c => c.value);
+  if (!names.length) { $("recErr").textContent = "tick at least one sensor"; return; }
+  $("recErr").textContent = ""; $("recDone").style.display = "none";
+  const secs = $("dur").value ? Number($("dur").value) : null;
+  const r = await call("record_start", names, secs);
+  if (!r.ok) { $("recErr").textContent = r.error; return; }
+  recPath = r.path; $("btnRec").textContent = "Stop"; $("btnRec").classList.replace("primary", "danger");
+  recTimer = setInterval(async () => {
+    const s = await call("record_state");
+    $("recStat").textContent = s.text;
+    if (s.running) return;
+    clearInterval(recTimer); recTimer = null;
+    $("btnRec").textContent = "Start"; $("btnRec").classList.replace("danger", "primary");
+    if (s.error) { $("recErr").textContent = s.error; return; }
+    const x = s.result;
+    $("recStat").textContent = `${x.rows} rows in ${x.seconds} s (${x.why}): ${x.path}`;
+    $("recDone").style.display = "";
+  }, 500);
+}
+function showFile() { call("open_folder", recPath); }
+
+let started = false;
+function start() { if (!started) { started = true; init(); } }
+window.addEventListener("pywebviewready", start);
+if (SERVED) start(); else setTimeout(() => { if (!window.pywebview) start(); }, 1000);   // a plain file: preview
+</script>
+</body>
+</html>

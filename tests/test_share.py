@@ -5,12 +5,11 @@ import zipfile
 
 import pytest
 
-from obdmind import cli, menu, share
+from obdmind import cli, share
 from obdmind.api import Session
 from obdmind.errors import ObdMindError
 from obdmind.plans import Plan, approve, run_plan
 
-from test_menu import make
 
 
 @pytest.fixture(autouse=True)
@@ -104,10 +103,3 @@ def test_scrub_hides_vin_home_and_user_name():
     if len(user) >= 3:
         assert user not in text.replace("~", "")
 
-
-def test_menu_send_asks_what_and_a_note():
-    m, out, runs = make("7", "2", "light went off", "", "7", "1", "", "", "7", "x", "", "0")
-    assert m.loop() == 0
-    assert runs == [["share", "recipe", "--note", "light went off"], ["share", "vehicle"]]
-    assert "Nothing made." in out
-    assert any(k == "7" for k, _ in menu.ACTIONS)

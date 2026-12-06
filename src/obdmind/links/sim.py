@@ -80,6 +80,7 @@ class SimLink(Link):
                     mods[key][_hex(q)] = _hex(a)
         link = cls(mods, doc.get("vin", ""), doc.get("name", path.stem), frames)
         link.announce = bool(doc.get("announce_vin"))
+        link.remember_writes = bool(doc.get("remember_writes"))
         link.battery = doc.get("battery_v")
         return link
 
@@ -105,7 +106,15 @@ class SimLink(Link):
 
     def _answer(self, table: Dict[bytes, bytes], data: bytes) -> bytes:
         if data in table:
+            if getattr(self, "remember_writes", False) and data[0] == 0x2E and len(data) > 3:
+                table[bytes([0x22]) + data[1:3]] = bytes([0x62]) + data[1:]
             return table[data]
+        if (getattr(self, "remember_writes", False) and len(data) > 3 and data[0] == 0x2E
+                and bytes([0x22]) + data[1:3] in table):
+            # a scenario that keeps what is written (remember_writes: true): any write to an
+            # identifier the module can read is accepted, and reading it back shows the new value
+            table[bytes([0x22]) + data[1:3]] = bytes([0x62]) + data[1:]
+            return bytes([0x6E]) + data[1:3]
         if len(data) > 2 and data[0] == 0x01 and not getattr(self, "single_pid_only", False):
             # several PIDs in one request (CAN): the ECU answers those it has, in one message
             parts = [table.get(bytes([0x01, p])) for p in data[1:]]

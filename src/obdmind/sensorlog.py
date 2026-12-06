@@ -165,9 +165,10 @@ def default_path(vehicle: str) -> pathlib.Path:
 
 def record(link: Link, sensors: List[Sensor], out: pathlib.Path, duration: Optional[float] = None,
            every: Optional[float] = None, progress: Optional[Callable[[str], None]] = None,
-           max_rows: Optional[int] = None) -> Dict[str, Any]:
-    """Read the sensors until `duration` seconds have passed (None: until Ctrl+C), writing one CSV
-    row per reading. Each row is written at once, so stopping keeps everything read so far."""
+           max_rows: Optional[int] = None, stop: Any = None) -> Dict[str, Any]:
+    """Read the sensors until `duration` seconds have passed (None: until Ctrl+C, or until `stop`,
+    a threading.Event, is set), writing one CSV row per reading. Each row is written at once, so
+    stopping keeps everything read so far."""
     reader = Reader(link, sensors)
     if every is None and getattr(link, "name", "") == "sim":
         every = SIM_EVERY
@@ -184,6 +185,9 @@ def record(link: Link, sensors: List[Sensor], out: pathlib.Path, duration: Optio
                 if duration is not None and start - t0 >= duration:
                     break
                 if max_rows is not None and rows >= max_rows:
+                    break
+                if stop is not None and stop.is_set():
+                    why = "stopped"
                     break
                 stamp = datetime.datetime.now()
                 values = reader.row()

@@ -52,7 +52,10 @@ Tested only against a simulated gateway so far.
 
 `src/obdmind/links/sim.py`. Built-in vehicles in `src/obdmind/scenarios/*.yaml` (`demo`,
 `gmc-demo`, `motorrad-demo`), or a recording made with `--record`. Scenario modules map request
-hex to answer hex, or to a list of raw frames (`"541: 81 B1 09 00 19 ..."`).
+hex to answer hex, or to a list of raw frames (`"541: 81 B1 09 00 19 ..."`). Top-level options:
+`vin`, `announce_vin` (the ENET gateway's announcement), `battery_v`, and `remember_writes: true`
+(a write, `2E`, to an identifier the module can read is accepted with any value and read back
+afterwards; `motorrad-demo` uses it so the service reset can be tried with any date).
 
 ## Protocols
 

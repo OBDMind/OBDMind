@@ -11,7 +11,6 @@ from obdmind.protocols import j1979
 from obdmind.ui import model
 from obdmind.ui.report import render
 
-from test_menu import make
 
 
 def _rows(path):
@@ -135,13 +134,6 @@ def test_log_command_lists_and_records(obdmind_home, capsys):
     assert rows[0][2:] == ["rpm", "speed (km/h)"] and len(rows) >= 2
     assert "rows in" in capsys.readouterr().out
 
-
-def test_menu_record_asks_sensors_and_time():
-    m, out, runs = make("8", "list", "rpm,speed", "5m", "", "8", "", "", "", "0")
-    assert m.loop() == 0
-    assert runs == [["--link", "sim:demo", "log", "--list"],
-                    ["--link", "sim:demo", "log", "rpm,speed", "--for", "5m"],
-                    ["--link", "sim:demo", "log"]]
 
 
 def test_report_lists_the_sensors_to_record():

@@ -8,7 +8,7 @@ obdmind --link mx:auto log --list                          # what this vehicle s
 
 `obdmind log` reads the chosen sensors over and over and writes one row per reading to a CSV file,
 with a time stamp, for a set time or until Ctrl+C. Nothing is shown live: one status line counts the
-rows. In the menu it is **8. Record sensors to a CSV file**. It only reads (generic OBD-II mode 01),
+rows. In [the OBDMind window](ui.md) it is **Record sensors**. It only reads (generic OBD-II mode 01),
 so it needs no plan and never changes the vehicle.
 
 | Option | |
@@ -32,7 +32,7 @@ time,elapsed_s,rpm,speed (mph),coolant (°F),load (%),throttle (%),...
 
 - `time`: the computer's local time with milliseconds; `elapsed_s`: seconds since the start
   (easiest for charts).
-- One column per sensor, its unit in the header; units follow `--units` (default US: mph, °F,
+- One column per sensor, its unit in the header; units follow the units setting (the window's Settings, or `--units`; default US: mph, °F,
   psi, miles).
 - An empty cell: that sensor did not answer in that row. The recording goes on.
 - Each row is written as soon as it is read: stopping with Ctrl+C (or a dead battery) keeps

@@ -13,8 +13,8 @@ obdmind [--link LINK] [--profile ID] [--record FILE] [--json] [--verbose] <comma
 | `--offline` | never contact the online VIN decoder (NHTSA vPIC); same as `OBDMIND_OFFLINE=1` |
 | `--verbose` | show the adapter traffic |
 
-No command (`obdmind`, or `obdmind menu`) opens a menu of the common tasks: read, clear, service
-reset, scan, demo, send to the developer, record sensors. It runs the commands below and needs a person at the keyboard.
+No command prints this list. Buttons instead of commands: `obdmind ui`, [the OBDMind window](ui.md)
+(on Windows, double-click `obdmind.bat`).
 
 ## Reading (never changes the vehicle)
 
@@ -63,5 +63,6 @@ A crash report is made automatically when OBDMind fails.
 
 | Command | |
 |---|---|
+| `ui [--browser]` | open the OBDMind window: read, scan and clear codes, service reset, record sensors, send to the developer (see [The OBDMind window](ui.md)) |
 | `mcp` | run the MCP server on stdio for AI agents (see [AI agents](ai-agents.md)) |
 | `--version` | version |
