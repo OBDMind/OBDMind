@@ -72,6 +72,7 @@ not read (a capture older than these sections).
 | Oxygen sensor tests | 05 (older buses only) | O2 sensor results on J1850 and K-line vehicles; on CAN they are part of mode 06 and the section says so |
 | Current data | 01 | one reading of every PID the ECUs support and OBDMind decodes; PIDs supported but not decoded are listed by number |
 | Vehicle information | 09 | ECU name, calibration IDs and verification numbers, in-use performance (how often each monitor completed against the drives where it could run) |
+| Sensors you can record | 01 | the last section: every supported sensor by the name `obdmind log` takes, the basic set marked, with a ready command (see [Recording sensors](logging.md)) |
 
 Mode 06 limits are the manufacturer's: a "fail" means the ECU's own test is outside its own
 limits, the same judgement that sets a code once confirmed. Values follow the units setting.

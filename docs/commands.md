@@ -14,7 +14,7 @@ obdmind [--link LINK] [--profile ID] [--record FILE] [--json] [--verbose] <comma
 | `--verbose` | show the adapter traffic |
 
 No command (`obdmind`, or `obdmind menu`) opens a menu of the common tasks: read, clear, service
-reset, scan, demo, send to the developer. It runs the commands below and needs a person at the keyboard.
+reset, scan, demo, send to the developer, record sensors. It runs the commands below and needs a person at the keyboard.
 
 ## Reading (never changes the vehicle)
 
@@ -32,6 +32,7 @@ reset, scan, demo, send to the developer. It runs the commands below and needs a
 | `did <module> <did>` | read one UDS data identifier (`22`) |
 | `read <module> "<hex>"` | send any read-only request, e.g. `read bmw:12 "18 02 FF FF"`. A module is a profile name or an address (`can:7E0`, `bmw:12`) |
 | `service status` | read the service-reminder values the profile knows |
+| `log [sensors] [--for 10m] [--every 1s] [--list] [--out file]` | record sensors to a CSV file with time stamps, for a set time or until Ctrl+C (see [Recording sensors](logging.md)) |
 | `codes <code>... [--make M] [--module m]` | explain trouble codes without a vehicle (see [Trouble codes](codes.md)) |
 | `codes <code> --make M [--module m] --add "text" [--note "..."]` | record what a code means in your own table (`~/.obdmind/profiles/<make>/codes.yaml`) |
 | `profiles [id] [--make M] [--check]` | list profiles, show one, or validate all |

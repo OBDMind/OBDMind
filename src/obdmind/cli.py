@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import getpass
 import os
 import pathlib
@@ -18,7 +19,7 @@ import json
 import sys
 from typing import Any, Dict, List, Optional, Sequence
 
-from . import __version__, profiles
+from . import __version__, profiles, units
 from .api import Session
 from .errors import ObdMindError
 from .plans import Plan, approve, run_plan
@@ -112,6 +113,49 @@ def _ensure_link(a: argparse.Namespace) -> None:
 def _session(a: argparse.Namespace) -> Session:
     _ensure_link(a)
     return Session.open(a.link, a.profile, a.record, a.verbose)
+
+
+def _log(s: Session, a: argparse.Namespace, st: Any) -> int:
+    """obdmind log: list the supported sensors, or record the chosen ones to a CSV file."""
+    from . import sensorlog
+
+    st.say("identifying the vehicle")
+    battery = s.link.battery_voltage()
+    ident = s.identify()
+    st.say("asking which sensors the vehicle supports")
+    avail = sensorlog.available(s.link)
+    if not avail:
+        st.done()
+        print("The vehicle reports no sensors OBDMind can read (generic OBD-II mode 01). Is the ignition on?")
+        return 1
+    if a.list:
+        st.done()
+        basic = {x.name for x in sensorlog.resolve("basic", avail)}
+        if a.json:
+            _print([dataclasses.asdict(x) for x in avail], True)
+            return 0
+        print(f"Sensors this vehicle supports ({len(avail)}); * = in the basic set (the default):")
+        for x in avail:
+            unit = units.show(1.0, x.unit)[1] if x.unit else ""
+            print(f"  {'*' if x.name in basic else ' '} {x.name:22s} {x.label}{f' ({unit})' if unit else ''}"
+                  f"{'' if x.ecu == avail[0].ecu else f'  [{x.ecu}]'}")
+        print("\nRecord: obdmind --link <link> log rpm,speed,coolant --for 10m  (no names: the basic set)")
+        return 0
+    chosen = sensorlog.resolve(a.sensors, avail)
+    duration = sensorlog._seconds(a.duration)
+    every = sensorlog._seconds(a.every)
+    out = pathlib.Path(a.out) if a.out else sensorlog.default_path(ident.get("description") or "vehicle")
+    if battery is not None and battery < 12.2:
+        st.say(f"note: battery {battery:.1f} V; with the engine off a long recording drains it")
+    st.say(f"recording {len(chosen)} sensors to {out}")
+    st.say(f"  {', '.join(x.name for x in chosen)}")
+    r = sensorlog.record(s.link, chosen, out, duration, every, progress=st.status)
+    st.done()
+    if a.json:
+        _print(r, True)
+    else:
+        print(f"{r['rows']} rows in {r['seconds']} s ({r['why']}): {r['path']}")
+    return 0 if r["rows"] else 1
 
 
 def _confirm_and_run(plan: Plan, a: argparse.Namespace) -> int:
@@ -229,6 +273,16 @@ def build_parser() -> argparse.ArgumentParser:
     pp = psub.add_parser("run", help="show the plan, ask for confirmation (type yes), send it")
     pp.add_argument("plan", nargs="?", help="plan id or file (default: the newest plan not run yet)")
     pp.add_argument("--allow-unverified", action="store_true", help=argparse.SUPPRESS)  # no longer needed
+
+    sp = sub.add_parser("log", help="record sensors to a CSV file with time stamps, for a set time or "
+                                    "until Ctrl+C (read-only)")
+    sp.add_argument("sensors", nargs="?", default="",
+                    help="comma list of sensor names or PIDs, e.g. rpm,speed,coolant or 0C,5C "
+                         "(default: the basic set; 'all': every supported sensor)")
+    sp.add_argument("--for", dest="duration", help="how long: 90s, 10m, 1h (default: until Ctrl+C)")
+    sp.add_argument("--every", help="time between rows, e.g. 1s (default: as fast as the vehicle answers)")
+    sp.add_argument("--list", action="store_true", help="list the sensors this vehicle supports, then stop")
+    sp.add_argument("--out", help="CSV file (default: <vehicle>-<time>.csv in my-data/logs)")
 
     sp = sub.add_parser("share", help="make one zip to email the developer: a vehicle scan, or a recipe "
                                       "that was tried (nothing is sent)")
@@ -396,6 +450,8 @@ def _dispatch(a: argparse.Namespace) -> int:
     st = Status(f"connecting to {a.link}", quiet=a.json)
     say = None if a.json else st.say
     with st, _session(a) as s:
+        if a.cmd == "log":
+            return _log(s, a, st)
         if a.cmd == "report":
             view = s.read_view(a.scan, a.keep_vin, progress=say)
             st.done()

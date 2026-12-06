@@ -24,6 +24,8 @@ or [download it](docs/examples/report-corvette-c7.html).*
 - **Clears codes and resets service reminders**, only after you type `yes`.
 - **Works on unknown vehicles:** `obdmind scan` finds the modules.
 - **Shares recipes:** one tested reset serves a whole family of models.
+- **Records sensors** (engine speed, temperatures, fuel trims, ...) to a CSV file with time
+  stamps, for a set time: `obdmind log`.
 - **Records sessions** to replay without the vehicle.
 
 ## Supported adapters
@@ -99,6 +101,7 @@ Double-click **`obdmind.bat`** (or type `obdmind`). Pick the adapter once, then 
   5. Try the demo vehicle (no adapter needed)
   6. Choose another adapter
   7. Send to the developer: a vehicle scan, or a recipe that worked
+  8. Record sensors to a CSV file (engine speed, temperatures, ...)
   0. Quit
 ```
 
@@ -343,6 +346,7 @@ Yes. The code is MIT licensed, the vehicle profiles and code tables are public d
 | [Developer guide](docs/developer.md) | for developers (and their AI assistants): vocabulary, layers, common tasks, testing without a car |
 | [Architecture](docs/architecture.md) | layers, source map, design choices |
 | [Vehicle notes](docs/vehicle-notes.md) | what was learned on real vehicles |
+| [Recording sensors](docs/logging.md) | `obdmind log`: chosen sensors to a CSV file with time stamps; the basic set; how fast |
 | [Sending files to the developer](docs/send-to-developer.md) | crash reports, vehicle scans and recipes that worked: what each zip holds, how to make it, where to send it |
 | [Data and licensing](docs/licensing.md) | MIT code, CC0 profiles, manufacturer data stays private |
 | [Roadmap](docs/roadmap.md) | what comes next |

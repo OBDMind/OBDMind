@@ -251,9 +251,44 @@ def _vehicle_info(obd: Optional[ObdDataView]) -> str:
     return "\n".join(out)
 
 
+def _sensors(obd: Optional[ObdDataView]) -> str:
+    """What `obdmind log` can record on this vehicle: the decodable PIDs it reported (current data),
+    by the names people type."""
+    from ...protocols import j1979
+
+    out = ["<h2>Sensors you can record</h2>",
+           '<p class="small">These sensors can be recorded to a spreadsheet file (CSV) with time stamps, '
+           "for a set time: <code>obdmind --link mx:auto log</code> records the basic set (marked "
+           "&#9679;) until Ctrl+C; name others to pick them, e.g. "
+           "<code>obdmind --link mx:auto log rpm,coolant,speed --for 10m</code>. "
+           "In the menu: 8. Files go to my-data/logs.</p>"]
+    if obd is None or obd.current_data is None:
+        return "\n".join(out + ['<p class="na">The supported sensors were not read.</p>'])
+    seen, rows = set(), []
+    several = sum(1 for v in obd.current_data.values() if v) > 1
+    for ecu, vals in obd.current_data.items():
+        for v in vals:
+            try:
+                pid = int(v.pid, 16)
+            except (TypeError, ValueError):
+                continue
+            name = j1979.SENSOR_NAMES.get(pid)
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            unit = units.show(1.0, v.unit)[1] if v.unit else ""
+            row = ["&#9679;" if name in j1979.BASIC else "", f"<code>{_e(name)}</code>", _e(v.name), _e(unit)]
+            rows.append(row + ([f'<span class="addr">{_e(ecu)}</span>'] if several else []))
+    if not rows:
+        return "\n".join(out + ["<p>The vehicle reported no sensors OBDMind can record.</p>"])
+    head = ["Basic", "Name", "Sensor", "Unit"] + (["ECU"] if several else [])
+    return "\n".join(out + _table(head, rows, "freeze"))
+
+
 def _obd_sections(view: ReadView) -> str:
     obd = view.obd
-    return "\n\n".join((_readiness(obd), _monitor_tests(obd), _o2_tests(obd), _current(obd), _vehicle_info(obd)))
+    return "\n\n".join((_readiness(obd), _monitor_tests(obd), _o2_tests(obd), _current(obd), _vehicle_info(obd),
+                        _sensors(obd)))
 
 
 def render(view: ReadView) -> str:

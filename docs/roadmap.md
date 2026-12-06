@@ -1,6 +1,7 @@
 # Roadmap
 
-Scope for now: read and clear codes, and service-reminder reset. Live data comes later.
+Scope for now: read and clear codes, service-reminder reset, and recording generic OBD-II sensors
+to a file (`obdmind log`). Manufacturer sensors come later.
 
 ## Done
 
@@ -8,6 +9,7 @@ Scope for now: read and clear codes, and service-reminder reset. Live data comes
   simulator, record and replay.
 - Protocols: OBD-II, UDS, KWP2000, GMLAN, ISO-TP.
 - Safety gate, plans, audit log; CLI; MCP server.
+- Sensor recording to CSV (`obdmind log`): generic OBD-II, up to 6 PIDs per request on CAN.
 - Profiles with a schema and checker; opendbc import for 14 makes.
 - Scan without a profile, with captures and draft profiles.
 - Trouble codes explained: structure, state and failure type for every code; about 250 standard
@@ -29,3 +31,6 @@ Scope for now: read and clear codes, and service-reminder reset. Live data comes
 7. **UI:** done: the HTML report (`obdmind report`). Next: a live local page with Connect and
    Read buttons (`obdmind ui`) reusing the same page; a mobile app later.
 8. **Release:** publish on PyPI.
+9. **Manufacturer sensors:** sensors from profiles (UDS identifiers, written from observation) in
+   `obdmind log` beside the generic ones; an MCP tool to record (read-only). See
+   [Recording sensors](logging.md#for-developers-more-sensors-later).

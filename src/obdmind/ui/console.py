@@ -55,6 +55,11 @@ class Status:
 
     __call__ = say
 
+    def status(self, text: str) -> None:
+        """Change the status line's text without printing a line (a counter that keeps moving)."""
+        with self._lock:
+            self.text = text
+
     def __enter__(self) -> "Status":
         if self.live:
             self._thread = threading.Thread(target=self._run, daemon=True)

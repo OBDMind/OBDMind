@@ -127,6 +127,7 @@ it, `~/.obdmind/my-data/` for an installed copy.
 |---|---|
 | `my-data/reports/` | HTML reports |
 | `my-data/captures/` | scan and read results (VIN serial hidden) |
+| `my-data/logs/` | sensor recordings (`obdmind log`, CSV) |
 | `my-data/recordings/` | `--record` files (full VIN: never shared) |
 | `my-data/to-send/` | zips made to be emailed to the developer: crash reports, vehicle scans, recipes ([Sending files to the developer](send-to-developer.md)) |
 | `~/.obdmind/profiles/` | your own and drafted profiles (override shipped ones with the same id) |
