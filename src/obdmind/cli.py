@@ -209,9 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="JSON output")
     p.add_argument("--verbose", action="store_true", help="show adapter traffic")
     p.add_argument("--units", choices=["us", "metric"],
-                   help="units shown: us (miles, default) or metric (km); also OBDMIND_UNITS")
-    sub = p.add_subparsers(dest="cmd")      # no command: the menu
-    sub.add_parser("menu", help="a menu of the common tasks (also: obdmind with no command)")
+                   help="units shown: us (miles, default) or metric (km); also OBDMIND_UNITS, or saved in the window's Settings")
+    sub = p.add_subparsers(dest="cmd")      # no command: this help
 
     sub.add_parser("ports", help="list serial ports (the MX is a Bluetooth COM port)")
     sp = sub.add_parser("profiles", help="list vehicle profiles, or show one")
@@ -304,6 +303,10 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("names", help="comma list, e.g. MRBMSMP1,mevd172")
 
     sub.add_parser("mcp", help="run the MCP server (stdio) so AI agents can use obdmind")
+    sp = sub.add_parser("ui", help="open the OBDMind window: read, scan and clear codes, service reset, record sensors, "
+                                        "send to the developer")
+    sp.add_argument("--browser", action="store_true", help="open it in the default browser instead of a window")
+    sp.add_argument("--debug", action="store_true", help="allow the browser developer tools")
     return p
 
 
@@ -325,10 +328,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 
 def _dispatch(a: argparse.Namespace) -> int:
-    if a.cmd in (None, "menu"):
-        from . import menu
-
-        return menu.main(a.link)
+    if a.cmd is None:
+        build_parser().print_help()
+        print()
+        print("Buttons instead of commands: obdmind ui (on Windows, double-click obdmind.bat).")
+        return 0
     if a.cmd == "report" and a.from_file:
         from .ui import model
 
@@ -395,6 +399,10 @@ def _dispatch(a: argparse.Namespace) -> int:
 
         _print(discover(), a.json)
         return 0
+    if a.cmd == "ui":
+        from .ui.app import run as run_ui
+
+        return run_ui(debug=a.debug, browser=a.browser)
     if a.cmd == "mcp":
         from .mcp_server import main as mcp_main
 
@@ -475,7 +483,7 @@ def _dispatch(a: argparse.Namespace) -> int:
                     print("Next runs pick this profile from the VIN (obdmind dtc).")
                 if r["files"].get("capture"):
                     print("To help name this vehicle's modules for everyone, send the scan to the developer: "
-                          "obdmind share vehicle (menu 7).")
+                          "obdmind share vehicle.")
         elif a.cmd == "modules":
             st.say("looking for modules")
             r = s.discover_modules()

@@ -23,7 +23,7 @@
 | `src/obdmind/links/` | `base.py` link interface and `Address`; `elm.py` OBDLink MX / ELM327; `enet.py` HSFZ, DoIP, discovery; `sim.py` simulator, recorder, replay |
 | `src/obdmind/protocols/` | `obd2.py` (generic OBD-II requests), `j1979.py` (its decoding tables: PIDs and their sensor names, readiness, mode 06 / 05 / 09), `uds.py` (UDS and KWP2000), `gmlan.py`, `isotp.py`, `dtc.py` |
 | `src/obdmind/safety.py` | request classification, `GuardedLink`, audit log |
-| `src/obdmind/crash.py` | crash reports: recent adapter traffic (in memory), the zip written when the CLI or menu hits an unexpected exception |
+| `src/obdmind/crash.py` | crash reports: recent adapter traffic (in memory), the zip written when the CLI or the window hits an unexpected exception |
 | `src/obdmind/sensorlog.py` | `obdmind log`: `Sensor`, supported sensors, several PIDs per request on CAN, the CSV recorder |
 | `src/obdmind/share.py` | zips for the developer in `my-data/to-send/`: vehicle scans and recipes (`obdmind share`), cleaning (VIN serial, home path, user name) |
 | `src/obdmind/plans.py` | `Plan`, `Step`: make, save, load, approve, run |
@@ -33,7 +33,7 @@
 | `src/obdmind/discovery.py` | `obdmind scan`: ranges per make, probing, identification, capture, draft profile |
 | `src/obdmind/features.py` | identify, modules, code read and clear plans, service status and reset plans |
 | `src/obdmind/catalog/` | identifier catalogues from private manufacturer documentation |
-| `src/obdmind/ui/` | `model.py` (ReadView, what every UI shows), `report/` (the HTML report) |
+| `src/obdmind/ui/` | `model.py` (ReadView, what every UI shows), `report/` (the HTML report), `app/` (the window, `obdmind ui`: `Api`, the page, the browser server), `console.py` (status line) |
 | `src/obdmind/api.py` | `Session`: the shared entry point |
 | `src/obdmind/cli.py`, `mcp_server.py` | command line, MCP server |
 | `src/obdmind/paths.py` | `~/.obdmind`, profile and data folders, `my-data/` (reports, captures, recordings, to-send), environment variables |

@@ -6,7 +6,9 @@ Python 3.10 or newer.
 
 **Windows, the easy way:** download the ZIP (or clone), double-click `install.bat`, then type
 `obdmind ...` in a Command Prompt opened in that folder (`.\obdmind ...` in PowerShell).
-`install.bat` makes the `.venv` below; `obdmind.bat` runs the program from it.
+`install.bat` makes the `.venv` below; `obdmind.bat` runs the program from it: double-clicked
+(or typed alone) it opens [the window](ui.md), with a command it runs that command. `.[ui]` adds the window (pywebview); plain `.`
+is enough for the command line.
 
 **By hand** (any system):
 
@@ -14,7 +16,7 @@ Python 3.10 or newer.
 git clone https://github.com/OBDMind/OBDMind
 cd OBDMind
 python -m venv .venv
-.venv/Scripts/pip install -e .          # Windows; .venv/bin/pip on Linux and macOS
+.venv/Scripts/pip install -e ".[ui]"    # Windows; .venv/bin/pip on Linux and macOS
 .venv/Scripts/pip install -e ".[mcp]"   # optional: the MCP server for AI agents
 ```
 
@@ -51,8 +53,9 @@ Without `--link`, OBDMind lists the adapters it finds and asks which one to use 
 Command Prompt; scripts and AI tools must give `--link`). To skip the question, set the
 environment variable `OBDMIND_LINK`, e.g. `OBDMIND_LINK=mx:auto`.
 
-Values are shown in US units (miles, mph, °F, psi). Use `--units metric` or `OBDMIND_UNITS=metric`
-for metric. Vehicles store metric values, so only the display changes; a service-reset distance
+Values are shown in US units (miles, mph, °F, psi). For metric: choose it in the window's
+**Settings** (saved in `~/.obdmind/settings.json`, used by every command too), or `--units metric`
+for one command, or `OBDMIND_UNITS=metric` (which wins over the setting). Vehicles store metric values, so only the display changes; a service-reset distance
 can be given as `mi=6000` (converted to km and rounded to a whole 1,000 km, so 10,000 km) or `km=10000`.
 
 ## First scan

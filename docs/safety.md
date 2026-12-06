@@ -38,6 +38,11 @@ Plan 834d6d38: Clear trouble codes
    e.g. `echo yes | obdmind plan run`, or closed) nothing is sent. This raises the bar; a program
    that fakes a terminal could still get past it, which is why the MCP server has no tool that runs
    plans at all.
+   **In the window** (`obdmind ui`) the same confirmation is a dialog: it shows the exact
+   requests and sends them only after `yes` is typed in it. The window runs only plans it made
+   and showed itself, once each; it is approved as "<user> (obdmind ui)". In the browser
+   version the page calls OBDMind on `127.0.0.1` with a random key only that page has, and
+   calls from other web pages are refused. See [The OBDMind window](ui.md).
 3. **Record:** the plan is saved with who approved it and when, and each step's answer
    (`results`, `ran_at`). A recipe that worked can be sent to the developer with
    `obdmind share recipe` ([Sending files to the developer](send-to-developer.md)).

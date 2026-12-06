@@ -2,6 +2,7 @@
 name: motorrad demo
 vin: WB10M1300RZ000001
 announce_vin: true          # like the ENET gateway, which announces the VIN when it is found
+remember_writes: true       # service writes with any value are accepted and read back (the window's demo)
 modules:
   bmw:12:
     "3E 00":    "7E 00"

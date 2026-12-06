@@ -1,5 +1,6 @@
-"""Units shown to people: US customary by default (miles, mph, deg F, psi), metric on request
-(`--units metric` or OBDMIND_UNITS=metric).
+"""Units shown to people: US customary by default (miles, mph, deg F, psi), metric on request.
+Chosen by, first to last: `--units metric`, OBDMIND_UNITS=metric, the saved setting (the window's
+Settings page: `~/.obdmind/settings.json`), else US.
 
 Vehicles store metric values (a US-market BMW keeps its odometer in km and converts for the
 dashboard), so profiles, plans and the bytes sent stay metric: conversion happens only for what is
@@ -16,8 +17,41 @@ KM_PER_MI = 1.609344
 
 def system() -> str:
     """'us' (default) or 'metric'."""
-    v = os.environ.get("OBDMIND_UNITS", "us").strip().lower()
-    return "metric" if v in ("metric", "si", "km") else "us"
+    v = os.environ.get("OBDMIND_UNITS") or saved()
+    return "metric" if v.strip().lower() in ("metric", "si", "km") else "us"
+
+
+def _settings_path() -> Any:
+    from . import paths
+
+    return paths.home() / "settings.json"
+
+
+def saved() -> str:
+    """The units saved in the settings file ('' when none)."""
+    import json
+
+    try:
+        return str(json.loads(_settings_path().read_text(encoding="utf-8")).get("units") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def save(choice: str) -> str:
+    """Save 'us' or 'metric' as the default for every OBDMind command and the window."""
+    import json
+
+    choice = "metric" if choice.strip().lower() in ("metric", "si", "km") else "us"
+    path = _settings_path()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data = data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        data = {}
+    data["units"] = choice
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return choice
 
 
 def show(value: Any, unit: str) -> Tuple[Any, str]:

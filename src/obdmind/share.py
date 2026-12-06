@@ -112,8 +112,8 @@ def vehicle(capture: Optional[str] = None, note: str = "") -> Dict[str, Any]:
     else:
         scans = _captures("scan")
         if not scans:
-            raise ObdMindError("no vehicle scan yet: scan the vehicle first (menu 4, or "
-                               "obdmind --link mx:auto scan), then share it")
+            raise ObdMindError("no vehicle scan yet: scan the vehicle first "
+                               "(obdmind --link mx:auto scan), then share it")
         cpath = scans[0]
     if not cpath.is_file():
         raise ObdMindError(f"no capture '{capture}'")
