@@ -11,23 +11,19 @@ from __future__ import annotations
 
 import collections
 import datetime
-import os
 import pathlib
 import platform
-import re
 import sys
 import traceback
-import zipfile
 from typing import Any, Deque, Optional, Sequence
 
-DEV_EMAIL = "endurodave.dev@gmail.com"
+from .share import DEV_EMAIL
 
 TRAFFIC: Deque[str] = collections.deque(maxlen=400)
 _LINK: Any = None
 
 # Requests whose answer is the VIN: OBD-II 09 02, UDS 22 F1 90, KWP / GMLAN 1A 90.
 _VIN_READS = ("0902", "22F190", "1A90")
-_VIN = re.compile(r"\b([A-HJ-NPR-Z0-9]{11})[A-HJ-NPR-Z0-9]{6}\b")
 
 WHAT_IS_IN_IT = """\
 The file is a zip holding:
@@ -60,18 +56,13 @@ def set_link(link: Any) -> None:
 def crash_dir() -> pathlib.Path:
     from . import paths
 
-    if os.environ.get("OBDMIND_CRASH"):
-        return pathlib.Path(os.environ["OBDMIND_CRASH"])
-    return paths.reports_dir().parent / "crash-reports"
+    return paths.to_send_dir()
 
 
 def scrub(text: str) -> str:
-    """Hide VIN serials and the home folder (it holds the user name)."""
-    text = _VIN.sub(lambda m: m.group(1) + "******", text)
-    home = str(pathlib.Path.home())
-    for form in {home, home.replace("\\", "/"), home.replace("\\", "\\\\")}:
-        text = text.replace(form, "~")
-    return text
+    from .share import scrub as _scrub
+
+    return _scrub(text)
 
 
 def _adapter_text() -> str:
@@ -123,12 +114,9 @@ def write(exc: BaseException, argv: Optional[Sequence[str]] = None) -> pathlib.P
         "adapter.txt": _adapter_text(),
         "traffic.txt": "\n".join(TRAFFIC) or "No adapter traffic.",
     }
-    out = crash_dir()
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / f"obdmind-crash-{now:%Y%m%d-%H%M%S}.zip"
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, text in files.items():
-            z.writestr(name, scrub(text))
+    from .share import write_zip
+
+    path = write_zip("crash", files)
     return path
 
 
@@ -150,9 +138,8 @@ def handle(exc: BaseException, argv: Optional[Sequence[str]] = None, say: Any = 
         say(f"(a crash report could not be saved: {again})")
         return 2
     say(message(path))
-    if os.name == "nt" and sys.stdin is not None and sys.stdin.isatty() and not os.environ.get("OBDMIND_NO_EXPLORER"):
-        import subprocess
+    from .share import show_in_explorer
 
-        subprocess.Popen(["explorer", f"/select,{path}"])
+    show_in_explorer(path)
     return 2
 

@@ -141,10 +141,16 @@ def _confirm_and_run(plan: Plan, a: argparse.Namespace) -> int:
     plan.save()
     with _session(a) as s:
         results = run_plan(plan, s.link, allow_unverified=True)   # the person saw the warning above
+    plan.save()                                                   # keeps the answers, for sharing
     for r in results:
         print(f"  step {r['step']}: {'OK' if r['ok'] else 'FAILED'} {r.get('answer', '')} "
               f"{r.get('nrc', '')} {r.get('error', '')}")
-    return 0 if results and all(r["ok"] for r in results) else 1
+    ok = bool(results) and all(r["ok"] for r in results)
+    if ok and not plan.verified:
+        print(f"\nThis recipe was not confirmed on this vehicle before. If the change shows on the vehicle "
+              f"(light off, code gone),\nplease send it so others get it too: obdmind share recipe {plan.id} "
+              f"--note \"what you saw\"")
+    return 0 if ok else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -152,7 +158,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=f"obdmind {__version__}")
     p.add_argument("--link", default=os.environ.get("OBDMIND_LINK"), help="default $OBDMIND_LINK; mx:auto | mx:<port> | elm:<port>@38400 | enet:auto | enet:<ip>[:doip] | sim:demo | sim:<file>")
     p.add_argument("--profile", help="vehicle profile id (see 'obdmind profiles')")
-    p.add_argument("--record", help="write every exchange to this .jsonl file (replay with --link sim:<file>)")
+    p.add_argument("--record", help="write every exchange to this .jsonl file, in my-data/recordings unless a folder is given "
+                        "(replay with --link sim:<file>); it keeps the full VIN")
     p.add_argument("--offline", action="store_true",
                    help="never contact the online VIN decoder (NHTSA vPIC); also OBDMIND_OFFLINE=1")
     p.add_argument("--json", action="store_true", help="JSON output")
@@ -192,7 +199,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--from", dest="from_file", metavar="CAPTURE",
                     help="make the report from a saved scan capture (.json); no vehicle needed")
     sp.add_argument("--scan", action="store_true", help="scan every address even when a profile matches")
-    sp.add_argument("--out", help="report file (default: <vehicle>-<time>.html in reports/ of the repo checkout, else ~/.obdmind/reports; $OBDMIND_REPORTS overrides)")
+    sp.add_argument("--out", help="report file (default: <vehicle>-<time>.html in my-data/reports)")
     sp.add_argument("--no-open", action="store_true", help="do not open the report in the browser")
     sp.add_argument("--keep-vin", action="store_true", help="show the full VIN (default: serial hidden)")
     sp = sub.add_parser("dtc", help="read trouble codes from all modules")
@@ -222,6 +229,16 @@ def build_parser() -> argparse.ArgumentParser:
     pp = psub.add_parser("run", help="show the plan, ask for confirmation (type yes), send it")
     pp.add_argument("plan", nargs="?", help="plan id or file (default: the newest plan not run yet)")
     pp.add_argument("--allow-unverified", action="store_true", help=argparse.SUPPRESS)  # no longer needed
+
+    sp = sub.add_parser("share", help="make one zip to email the developer: a vehicle scan, or a recipe "
+                                      "that was tried (nothing is sent)")
+    shsub = sp.add_subparsers(dest="what", required=True)
+    pp = shsub.add_parser("vehicle", help="the newest scan (or the capture named) and its draft profile")
+    pp.add_argument("capture", nargs="?", help="capture file or name in my-data/captures (default: newest scan)")
+    pp.add_argument("--note", default="", help="a line about the vehicle or what you found")
+    pp = shsub.add_parser("recipe", help="a plan that was run, its result, and your own profile it came from")
+    pp.add_argument("plan", nargs="?", help="plan id or file (default: the newest plan that was run)")
+    pp.add_argument("--note", default="", help="what happened on the vehicle (e.g. 'service light went off')")
 
     sp = sub.add_parser("catalog", help="identifier catalogues from private manufacturer data")
     csub = sp.add_subparsers(dest="action", required=True)
@@ -340,6 +357,13 @@ def _dispatch(a: argparse.Namespace) -> int:
         print(plan.describe())
         print(f"\nSaved as plan {plan.id}. Review it, then: obdmind --link <link> plan run")
         return 0
+    if a.cmd == "share":
+        from . import share
+
+        r = share.vehicle(a.capture, a.note) if a.what == "vehicle" else share.recipe(a.plan, a.note)
+        print(share.message(pathlib.Path(r["path"]), r["readme"]))
+        share.show_in_explorer(pathlib.Path(r["path"]))
+        return 0
     if a.cmd == "plan":
         if a.plan:
             plan = Plan.load(a.plan)
@@ -392,8 +416,10 @@ def _dispatch(a: argparse.Namespace) -> int:
                 for k, v in r["files"].items():
                     print(f"{k}: {v}")
                 if r["files"].get("profile"):
-                    print("Next runs pick this profile from the VIN (obdmind dtc). To share it, see "
-                          "profiles/README.md in the OBDMind repository; the capture file is what to send.")
+                    print("Next runs pick this profile from the VIN (obdmind dtc).")
+                if r["files"].get("capture"):
+                    print("To help name this vehicle's modules for everyone, send the scan to the developer: "
+                          "obdmind share vehicle (menu 7).")
         elif a.cmd == "modules":
             st.say("looking for modules")
             r = s.discover_modules()

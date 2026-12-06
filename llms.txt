@@ -21,6 +21,7 @@ Key facts for agents:
 - [AI agents (MCP)](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/ai-agents.md): MCP setup and tools
 - [Adapters and protocols](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/adapters.md): addresses, links, protocols, scan ranges
 - [Vehicle profiles](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/profiles.md): profile format
+- [Sending files to the developer](https://raw.githubusercontent.com/OBDMind/OBDMind/master/docs/send-to-developer.md): crash reports, vehicle scans and recipes as email zips (`obdmind share`)
 
 ## Development
 

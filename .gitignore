@@ -17,13 +17,6 @@ dist/
 *.jsonl
 .cache/
 
-# Reports (obdmind report --out reports/...): they hold vehicle details, never committed
-reports/*
-!reports/README.md
-
-# Captures (scans and reads): vehicle details, never committed
-captures/*
-!captures/README.md
-
-# Crash reports: zips for the developer (docs/crash-reports.md), never committed
-crash-reports/
+# my-data: reports, captures, recordings, files to send. Vehicle details, never committed
+my-data/*
+!my-data/README.md

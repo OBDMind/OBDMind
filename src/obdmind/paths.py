@@ -3,10 +3,10 @@
 Profiles:  $OBDMIND_PROFILES, ~/.obdmind/profiles, <repo>/profiles, then the copy in the package.
 Mfr data:  $OBDMIND_DATA, <repo>/private, ~/.obdmind/data. One folder per make:
            <data>/<make>/{sgbd,dtc,docs,captures,signalsets}/
-Reports:   $OBDMIND_REPORTS, <repo>/reports (gitignored) when running from a checkout, else
-           ~/.obdmind/reports.
-Captures:  $OBDMIND_CAPTURES, <repo>/captures (gitignored) when running from a checkout, else
-           ~/.obdmind/captures. Next to the reports, so people find them in the OBDMind folder.
+My data:   what OBDMind writes for the person, in one folder: $OBDMIND_MY_DATA, else <repo>/my-data
+           (gitignored) when running from a checkout, else ~/.obdmind/my-data. Subfolders:
+           reports/, captures/, recordings/ (private), to-send/ (ready to email: crash reports,
+           vehicle contributions).
 """
 
 from __future__ import annotations
@@ -23,20 +23,31 @@ def home() -> pathlib.Path:
     return pathlib.Path(os.environ.get("OBDMIND_HOME", pathlib.Path.home() / ".obdmind"))
 
 
+def my_data() -> pathlib.Path:
+    """In the OBDMind folder when running from it, so people find their files there."""
+    if os.environ.get("OBDMIND_MY_DATA"):
+        return pathlib.Path(os.environ["OBDMIND_MY_DATA"])
+    if (REPO / "my-data" / "README.md").is_file():
+        return REPO / "my-data"
+    return home() / "my-data"
+
+
 def reports_dir() -> pathlib.Path:
-    if os.environ.get("OBDMIND_REPORTS"):
-        return pathlib.Path(os.environ["OBDMIND_REPORTS"])
-    if (REPO / "reports" / "README.md").is_file():
-        return REPO / "reports"
-    return home() / "reports"
+    return my_data() / "reports"
 
 
 def captures_dir() -> pathlib.Path:
-    if os.environ.get("OBDMIND_CAPTURES"):
-        return pathlib.Path(os.environ["OBDMIND_CAPTURES"])
-    if (REPO / "captures" / "README.md").is_file():
-        return REPO / "captures"
-    return home() / "captures"
+    return my_data() / "captures"
+
+
+def recordings_dir() -> pathlib.Path:
+    """--record files: they keep the full VIN, so they are never sent."""
+    return my_data() / "recordings"
+
+
+def to_send_dir() -> pathlib.Path:
+    """Only files made to be emailed to the developer, already cleaned (VIN serial hidden)."""
+    return my_data() / "to-send"
 
 
 def profile_dirs() -> List[pathlib.Path]:

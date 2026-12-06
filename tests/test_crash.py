@@ -13,11 +13,10 @@ from test_elm import FakeMx
 
 @pytest.fixture(autouse=True)
 def crash_folder(tmp_path, monkeypatch):
-    monkeypatch.setenv("OBDMIND_CRASH", str(tmp_path / "crash"))
     monkeypatch.setenv("OBDMIND_NO_EXPLORER", "1")
     crash.TRAFFIC.clear()
     crash.set_link(None)
-    yield tmp_path / "crash"
+    yield tmp_path / "home" / "my-data" / "to-send"
     crash.set_link(None)
 
 
@@ -63,3 +62,22 @@ def test_elm_traffic_and_adapter_identity_go_in_the_report(crash_folder):
     assert "[mx] 22F190 -> (answer hidden" in files["traffic.txt"]
     assert "57 42" not in files["traffic.txt"]
     assert "to bmw:12" not in files["traffic.txt"]        # the ELM's raw traffic only, not twice
+
+
+def test_my_data_folders(obdmind_home):
+    from obdmind import paths
+
+    root = obdmind_home / "my-data"
+    assert paths.my_data() == root
+    assert (paths.reports_dir(), paths.captures_dir(), paths.recordings_dir(), paths.to_send_dir()) == (
+        root / "reports", root / "captures", root / "recordings", root / "to-send")
+    assert crash.crash_dir() == root / "to-send"
+
+
+def test_a_bare_recording_name_goes_to_my_data_and_replays_by_name(obdmind_home):
+    with Session.open("sim:demo", record="car.jsonl") as s:
+        s.identify()
+    rec = obdmind_home / "my-data" / "recordings" / "car.jsonl"
+    assert rec.is_file() and rec.read_text(encoding="utf-8").strip()
+    with Session.open("sim:car.jsonl") as s:
+        assert s.identify()["vin"]

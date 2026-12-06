@@ -39,6 +39,11 @@ def open_link(spec: str, verbose: bool = False) -> Link:
         return open_enet(arg or "auto", verbose=verbose)
     if kind == "sim":
         p = pathlib.Path(arg)
+        if not p.exists() and arg:
+            from ..paths import recordings_dir
+
+            if (recordings_dir() / arg).is_file():          # a recording made with --record <name>
+                p = recordings_dir() / arg
         if not p.exists():
             matches = sorted(SCENARIOS.glob(f"{arg or 'demo'}.*"))
             if not matches:

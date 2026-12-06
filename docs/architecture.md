@@ -24,6 +24,7 @@
 | `src/obdmind/protocols/` | `obd2.py` (generic OBD-II requests), `j1979.py` (its decoding tables: PIDs, readiness, mode 06 / 05 / 09), `uds.py` (UDS and KWP2000), `gmlan.py`, `isotp.py`, `dtc.py` |
 | `src/obdmind/safety.py` | request classification, `GuardedLink`, audit log |
 | `src/obdmind/crash.py` | crash reports: recent adapter traffic (in memory), the zip written when the CLI or menu hits an unexpected exception |
+| `src/obdmind/share.py` | zips for the developer in `my-data/to-send/`: vehicle scans and recipes (`obdmind share`), cleaning (VIN serial, home path, user name) |
 | `src/obdmind/plans.py` | `Plan`, `Step`: make, save, load, approve, run |
 | `src/obdmind/profiles.py` | profile loading, `extends`, lookup by VIN |
 | `src/obdmind/validate.py` | `obdmind profiles --check` |
@@ -34,7 +35,7 @@
 | `src/obdmind/ui/` | `model.py` (ReadView, what every UI shows), `report/` (the HTML report) |
 | `src/obdmind/api.py` | `Session`: the shared entry point |
 | `src/obdmind/cli.py`, `mcp_server.py` | command line, MCP server |
-| `src/obdmind/paths.py` | `~/.obdmind`, profile and data folders, environment variables |
+| `src/obdmind/paths.py` | `~/.obdmind`, profile and data folders, `my-data/` (reports, captures, recordings, to-send), environment variables |
 | `src/obdmind/scenarios/` | simulated vehicles |
 | `profiles/` | vehicle profiles (CC0) and `schema.json` |
 | `tools/import_opendbc.py` | regenerates `profiles/<make>/opendbc/` |

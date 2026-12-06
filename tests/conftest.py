@@ -7,8 +7,7 @@ def obdmind_home(tmp_path, monkeypatch):
     (the online VIN decoder): tests that need it pass a fake fetch."""
     monkeypatch.setenv("OBDMIND_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("OBDMIND_OFFLINE", "1")
-    monkeypatch.setenv("OBDMIND_REPORTS", str(tmp_path / "home" / "reports"))   # not the repo's reports/
-    monkeypatch.setenv("OBDMIND_CAPTURES", str(tmp_path / "home" / "captures"))  # not the repo's captures/
+    monkeypatch.setenv("OBDMIND_MY_DATA", str(tmp_path / "home" / "my-data"))   # not the repo's my-data/
     monkeypatch.setenv("OBDMIND_UNITS", "metric")    # tests check stored values; test_units covers US
     from obdmind import codes
 

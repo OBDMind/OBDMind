@@ -45,6 +45,9 @@ class Plan:
     created_by: str = "obdmind"
     approved_by: Optional[str] = None
     approved_at: Optional[str] = None
+    profile: str = ""                # the profile the recipe came from (for sharing a recipe)
+    results: Optional[List[Dict[str, Any]]] = None   # each step's answer, once run
+    ran_at: Optional[str] = None
 
     def changes(self) -> List[Step]:
         return [s for s in self.steps if not is_read_only(s.request_bytes())]
@@ -132,4 +135,6 @@ def run_plan(plan: Plan, link: GuardedLink, allow_unverified: bool = False) -> L
             if not ok:
                 break
     link.audit.write("plan-end", plan=plan.id, results=results)
+    plan.results = results
+    plan.ran_at = datetime.datetime.now().isoformat(timespec="seconds")
     return results

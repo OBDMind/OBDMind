@@ -98,6 +98,7 @@ Double-click **`obdmind.bat`** (or type `obdmind`). Pick the adapter once, then 
   4. Scan an unknown vehicle (find every module)
   5. Try the demo vehicle (no adapter needed)
   6. Choose another adapter
+  7. Send to the developer: a vehicle scan, or a recipe that worked
   0. Quit
 ```
 
@@ -119,7 +120,7 @@ below do the same with commands.
 5. **Read the report.** It opens in your browser: each module, its codes, what each code means
    (or "n/a" if not known yet) and whether it is active now or only stored. Below the codes:
    the freeze frame, readiness monitors (ready for an emissions test?), on-board test results,
-   current data and the engine computer's identification. The file stays in `reports/`.
+   current data and the engine computer's identification. The file stays in `my-data/reports/`.
 
 Tip: leave out `--link` (just `obdmind report`) and OBDMind lists the adapters it finds (an
 OBDLink paired over Bluetooth, a BMW ENET cable with a vehicle on it, other COM ports) and asks
@@ -205,7 +206,7 @@ Nothing to set up; works with any AI chat (Claude, ChatGPT, Gemini, ...).
 
 1. Read the car as usual: `obdmind --link mx:auto report`.
 2. Give the assistant the results: copy the codes from the report page into the chat, or attach
-   the report file from `reports/`.
+   the report file from `my-data/reports/`.
 3. Ask, for example: *"My car (year, make, model) shows these trouble codes. What do they mean,
    and what should I check first?"*
 
@@ -239,6 +240,18 @@ with any app that supports local (stdio) MCP servers.
 Only one program can use the adapter at a time: close any `obdmind` command in a Command Prompt
 first. Clearing codes stays with you: the assistant can make the plan, you run
 `obdmind --link mx:auto plan run` and type `yes`.
+
+## Help improve OBDMind
+
+Three files help, each one zip in `my-data/to-send/` to email to endurodave.dev@gmail.com
+(nothing is sent automatically, the VIN serial is hidden, and each zip lists what it holds):
+
+- a **crash report**, saved automatically if OBDMind fails;
+- a **vehicle scan** (menu 7, or `obdmind share vehicle`), so your vehicle's modules get names;
+- a **recipe that worked** (menu 7, or `obdmind share recipe`): a code clear or service reset you
+  got working on your vehicle, so other owners get it too.
+
+See [Sending files to the developer](docs/send-to-developer.md).
 
 ## Questions and answers
 
@@ -330,7 +343,7 @@ Yes. The code is MIT licensed, the vehicle profiles and code tables are public d
 | [Developer guide](docs/developer.md) | for developers (and their AI assistants): vocabulary, layers, common tasks, testing without a car |
 | [Architecture](docs/architecture.md) | layers, source map, design choices |
 | [Vehicle notes](docs/vehicle-notes.md) | what was learned on real vehicles |
-| [Crash reports](docs/crash-reports.md) | what OBDMind saves when it fails, what is in it, where to send it |
+| [Sending files to the developer](docs/send-to-developer.md) | crash reports, vehicle scans and recipes that worked: what each zip holds, how to make it, where to send it |
 | [Data and licensing](docs/licensing.md) | MIT code, CC0 profiles, manufacturer data stays private |
 | [Roadmap](docs/roadmap.md) | what comes next |
 

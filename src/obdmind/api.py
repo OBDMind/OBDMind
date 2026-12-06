@@ -33,7 +33,13 @@ class Session:
              verbose: bool = False) -> "Session":
         link = open_link(spec, verbose=verbose)
         if record:
-            link = RecordingLink(link, pathlib.Path(record))
+            path = pathlib.Path(record)
+            if path.parent == pathlib.Path("."):           # a bare name goes to my-data/recordings
+                from . import paths
+
+                path = paths.recordings_dir() / path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            link = RecordingLink(link, path)
         return cls(link, profiles.get(profile) if profile else None)
 
     def close(self) -> None:
@@ -125,7 +131,7 @@ class Session:
     def _save_read_capture(self, ident: Dict[str, Any], report: Dict[str, Any], bus: str,
                            keep_vin: bool, battery_v: Optional[float] = None) -> str:
         """Keep what a profile read saw (identification and every module's answers) in
-        captures/ (paths.captures_dir), like a scan does, so later reads can be compared. VIN hidden unless
+        my-data/captures/ (paths.captures_dir), like a scan does, so later reads can be compared. VIN hidden unless
         keep_vin."""
         import json
         import time

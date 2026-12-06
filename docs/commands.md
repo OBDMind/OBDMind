@@ -8,13 +8,13 @@ obdmind [--link LINK] [--profile ID] [--record FILE] [--json] [--verbose] <comma
 |---|---|
 | `--link` | `mx:auto` (finds the adapter), `mx:<port>` (e.g. `mx:COM5`, `mx:/dev/rfcomm0`), `elm:<port>[@38400]`, `enet:auto`, `enet:<ip>[:doip]`, `sim:demo`, `sim:<recording.jsonl>`. Default: `$OBDMIND_LINK` |
 | `--profile` | vehicle profile id (`obdmind profiles`). Usually not needed: the profile matching the VIN is picked |
-| `--record` | write every exchange to a `.jsonl` file, replayable with `--link sim:<file>` |
+| `--record` | write every exchange to a `.jsonl` file (a bare name goes to `my-data/recordings/`), replayable with `--link sim:<file>`. It keeps the full VIN: never share it |
 | `--json` | JSON output (for scripts) |
 | `--offline` | never contact the online VIN decoder (NHTSA vPIC); same as `OBDMIND_OFFLINE=1` |
 | `--verbose` | show the adapter traffic |
 
 No command (`obdmind`, or `obdmind menu`) opens a menu of the common tasks: read, clear, service
-reset, scan, demo. It runs the commands below and needs a person at the keyboard.
+reset, scan, demo, send to the developer. It runs the commands below and needs a person at the keyboard.
 
 ## Reading (never changes the vehicle)
 
@@ -44,7 +44,19 @@ reset, scan, demo. It runs the commands below and needs a person at the keyboard
 | `clear [--modules a,b] [--no-generic]` | make a plan that clears trouble codes. Nothing is sent |
 | `service plan key=value ...` | make a service-reset plan, e.g. `service plan date=2027-06-01 km=10000`. Nothing is sent |
 | `plan show <id>` | show a plan |
-| `plan run [<id>]` | show the plan (default: the newest one not run yet), ask you to type `yes`, send it |
+| `plan run [<id>]` | show the plan (default: the newest one not run yet), ask you to type `yes`, send it. The plan file keeps each step's answer |
+
+## Sending files to the developer
+
+Each makes one zip in `my-data/to-send/` to email; nothing is sent (see
+[Sending files to the developer](send-to-developer.md)).
+
+| Command | What it does |
+|---|---|
+| `share vehicle [<capture>] [--note "..."]` | the newest scan (or the capture named) and the draft profile written from it |
+| `share recipe [<plan id>] [--note "..."]` | a plan that was run, each step's answer, and your own profile it came from |
+
+A crash report is made automatically when OBDMind fails.
 
 ## Other
 
