@@ -106,6 +106,12 @@ class SimLink(Link):
     def _answer(self, table: Dict[bytes, bytes], data: bytes) -> bytes:
         if data in table:
             return table[data]
+        if len(data) > 2 and data[0] == 0x01 and not getattr(self, "single_pid_only", False):
+            # several PIDs in one request (CAN): the ECU answers those it has, in one message
+            parts = [table.get(bytes([0x01, p])) for p in data[1:]]
+            parts = [p for p in parts if p and p[0] == 0x41]
+            if parts:
+                return bytes([0x41]) + b"".join(p[1:] for p in parts)
         if data == bytes([0x3E, 0x00]):
             return bytes([0x7E, 0x00])  # every module that exists answers TesterPresent
         known = any(q[:1] == data[:1] for q in table)

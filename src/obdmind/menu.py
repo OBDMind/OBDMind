@@ -25,6 +25,7 @@ ACTIONS = [
     ("5", "Try the demo vehicle (no adapter needed)"),
     ("6", "Choose another adapter"),
     ("7", "Send to the developer: a vehicle scan, or a recipe that worked"),
+    ("8", "Record sensors to a CSV file (engine speed, temperatures, ...)"),
     ("0", "Quit"),
 ]
 
@@ -57,7 +58,8 @@ class Menu:
             if choice == "0":
                 return 0
             action = {"1": self.read, "2": self.clear, "3": self.service, "4": self.scan,
-                      "5": self.demo, "6": self.choose_adapter, "7": self.share}.get(choice)
+                      "5": self.demo, "6": self.choose_adapter, "7": self.share,
+                      "8": self.log}.get(choice)
             if not action:
                 self.say("Type one of the numbers shown.")
                 continue
@@ -106,6 +108,20 @@ class Menu:
 
     def demo(self) -> None:
         self.run(["--link", "sim:demo", "report"])
+
+    def log(self) -> None:
+        """Record sensors to a CSV file in my-data/logs (read-only)."""
+        if not self._need_link():
+            return
+        while True:
+            names = self.ask("Sensors: Enter for the basic set, names like rpm,speed,coolant, "
+                             "'all', or 'list' to see them: ").strip()
+            if names.lower() != "list":
+                break
+            self.run(["--link", self.link, "log", "--list"])
+        how_long = self.ask("How long? e.g. 30s, 10m, 1h (Enter: until Ctrl+C): ").strip()
+        argv = ["--link", self.link, "log"] + ([names] if names else [])
+        self.run(argv + (["--for", how_long] if how_long else []))
 
     def share(self) -> None:
         """Make one zip in my-data/to-send for the person to email; nothing is sent."""

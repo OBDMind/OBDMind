@@ -159,6 +159,63 @@ for _n in range(8):
                        lambda d: round(_u16(d, 2) / 256 - 128, 2))
 
 
+# Short names for recording (obdmind log): what people type, and the CSV column names. Keep them
+# stable: scripts and spreadsheets use them.
+SENSOR_NAMES: Dict[int, str] = {
+    0x03: "fuel_system", 0x04: "load", 0x05: "coolant", 0x06: "stft1", 0x07: "ltft1",
+    0x08: "stft2", 0x09: "ltft2", 0x0A: "fuel_pressure", 0x0B: "map", 0x0C: "rpm", 0x0D: "speed",
+    0x0E: "timing", 0x0F: "intake_temp", 0x10: "maf", 0x11: "throttle", 0x12: "secondary_air",
+    0x13: "o2_present", 0x1C: "obd_standard", 0x1D: "o2_present_4banks", 0x1E: "pto",
+    0x1F: "run_time", 0x21: "mil_distance", 0x22: "fuel_rail_rel", 0x23: "fuel_rail",
+    0x2C: "egr_cmd", 0x2D: "egr_error", 0x2E: "evap_purge", 0x2F: "fuel_level", 0x30: "warmups",
+    0x31: "distance_since_clear", 0x32: "evap_pressure", 0x33: "baro", 0x3C: "cat_temp_b1s1",
+    0x3D: "cat_temp_b2s1", 0x3E: "cat_temp_b1s2", 0x3F: "cat_temp_b2s2", 0x42: "voltage",
+    0x43: "abs_load", 0x44: "lambda_cmd", 0x45: "rel_throttle", 0x46: "ambient_temp",
+    0x47: "throttle_b", 0x48: "throttle_c", 0x49: "pedal_d", 0x4A: "pedal_e", 0x4B: "pedal_f",
+    0x4C: "throttle_cmd", 0x4D: "mil_time", 0x4E: "time_since_clear", 0x51: "fuel_type",
+    0x52: "ethanol", 0x53: "evap_pressure_abs", 0x59: "fuel_rail_abs", 0x5A: "rel_pedal",
+    0x5B: "hybrid_battery", 0x5C: "oil_temp", 0x5D: "injection_timing", 0x5E: "fuel_rate",
+    0x61: "torque_demand", 0x62: "torque", 0x63: "torque_ref", 0xA6: "odometer",
+}
+for _n in range(8):
+    SENSOR_NAMES[0x14 + _n] = f"o2_{_n + 1}_voltage"
+    SENSOR_NAMES[0x24 + _n] = f"o2_{_n + 1}_lambda"
+    SENSOR_NAMES[0x34 + _n] = f"o2_{_n + 1}_current"
+
+# The basic set: supported on nearly every OBD-II vehicle (each is used only where the vehicle
+# says it supports it; a car has a MAF sensor or a MAP sensor, often not both).
+BASIC = ["rpm", "speed", "coolant", "intake_temp", "load", "throttle", "maf", "map", "stft1",
+         "ltft1", "timing", "voltage", "fuel_level", "baro"]
+
+# Data bytes after the PID in an answer: needed to split an answer to several PIDs at once.
+PID_BYTES: Dict[int, int] = {p: 1 for p in PIDS}
+for _p in (0x03, 0x0C, 0x10, 0x1F, 0x21, 0x22, 0x23, 0x31, 0x32, 0x3C, 0x3D, 0x3E, 0x3F, 0x42,
+           0x43, 0x44, 0x4D, 0x4E, 0x53, 0x59, 0x5D, 0x5E, 0x63):
+    PID_BYTES[_p] = 2
+for _n in range(8):
+    PID_BYTES[0x14 + _n] = 2
+    PID_BYTES[0x24 + _n] = 4
+    PID_BYTES[0x34 + _n] = 4
+PID_BYTES[0xA6] = 4
+
+
+def parse_multi(pdu: bytes) -> Dict[int, bytes]:
+    """A mode 01 answer to one or several PIDs (CAN allows up to 6 per request):
+    41 <pid> <data> <pid> <data> ... -> {pid: data}. Stops at a PID whose length is unknown."""
+    out: Dict[int, bytes] = {}
+    if not pdu or pdu[0] != 0x41:
+        return out
+    i = 1
+    while i < len(pdu):
+        pid = pdu[i]
+        n = PID_BYTES.get(pid)
+        if n is None or i + 1 + n > len(pdu):
+            break
+        out[pid] = pdu[i + 1:i + 1 + n]
+        i += 1 + n
+    return out
+
+
 def decode(pid: int, data: bytes) -> Dict[str, Any]:
     """One PID's value as {"pid", "name", "value", "unit"}; hex when the PID is not in PIDS or
     its answer is too short."""

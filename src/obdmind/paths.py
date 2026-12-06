@@ -5,7 +5,7 @@ Mfr data:  $OBDMIND_DATA, <repo>/private, ~/.obdmind/data. One folder per make:
            <data>/<make>/{sgbd,dtc,docs,captures,signalsets}/
 My data:   what OBDMind writes for the person, in one folder: $OBDMIND_MY_DATA, else <repo>/my-data
            (gitignored) when running from a checkout, else ~/.obdmind/my-data. Subfolders:
-           reports/, captures/, recordings/ (private), to-send/ (ready to email: crash reports,
+           reports/, captures/, logs/ (sensor CSVs), recordings/ (private), to-send/ (ready to email: crash reports,
            vehicle contributions).
 """
 
@@ -38,6 +38,11 @@ def reports_dir() -> pathlib.Path:
 
 def captures_dir() -> pathlib.Path:
     return my_data() / "captures"
+
+
+def logs_dir() -> pathlib.Path:
+    """obdmind log: sensor recordings as CSV."""
+    return my_data() / "logs"
 
 
 def recordings_dir() -> pathlib.Path:

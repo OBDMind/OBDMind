@@ -6,6 +6,7 @@ Everything OBDMind writes for you, in one place. Everything here except this fil
 |---|---|---|
 | `reports/` | HTML reports from `obdmind report` (VIN serial hidden) | yours; fine to show someone |
 | `captures/` | what each scan and report read saw (JSON, VIN serial hidden), to compare later reads | yours |
+| `logs/` | sensor recordings from `obdmind log` (CSV with time stamps) | yours |
 | `recordings/` | `--record` files: every exchange, for replaying without the vehicle | **never**: they keep the full VIN |
 | `to-send/` | zips made to be emailed to the developer: crash reports, vehicle scans, recipes that were tried | yes: that is what they are for |
 
